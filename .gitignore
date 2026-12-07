@@ -1,0 +1,32 @@
+# Build artifacts
+build/
+cmake-build-*/
+out/
+
+# Compiled object files and libraries
+*.o
+*.obj
+*.lo
+*.so
+*.so.*
+*.a
+*.la
+*.dylib
+*.dll
+
+# CMake & IDE caches
+.cache/
+compile_commands.json
+CMakeCache.txt
+CMakeFiles/
+CMakeUserPresets.json
+Testing/
+install_manifest.txt
+
+# Editors & OS files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store

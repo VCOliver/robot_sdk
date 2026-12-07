@@ -1,0 +1,933 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="1054.4pt" height="831.2pt" viewBox="0 0 1054.4 831.2" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:date>2026-12-04T14:49:07.499243</dc:date>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.6.3, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 831.2 
+L 1054.4 831.2 
+L 1054.4 0 
+L 0 0 
+z
+" style="fill: #f8fafc"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 58.124138 150.498246 
+L 1003.448276 150.498246 
+Q 1014.924138 150.498246 1014.924138 139.034386 
+L 1014.924138 98.910877 
+Q 1014.924138 87.447018 1003.448276 87.447018 
+L 58.124138 87.447018 
+Q 46.648276 87.447018 46.648276 98.910877 
+L 46.648276 139.034386 
+Q 46.648276 150.498246 58.124138 150.498246 
+z
+" clip-path="url(#pdfb0d92e6f)" style="fill: #0f172a; fill-opacity: 0.078431"/>
+   </g>
+   <g id="patch_3">
+    <path d="M 58.124138 364.729123 
+L 1003.448276 364.729123 
+Q 1014.924138 364.729123 1014.924138 353.265263 
+L 1014.924138 277.317193 
+Q 1014.924138 265.853333 1003.448276 265.853333 
+L 58.124138 265.853333 
+Q 46.648276 265.853333 46.648276 277.317193 
+L 46.648276 353.265263 
+Q 46.648276 364.729123 58.124138 364.729123 
+z
+" clip-path="url(#pdfb0d92e6f)" style="fill: #0f172a; fill-opacity: 0.078431"/>
+   </g>
+   <g id="patch_4">
+    <path d="M 58.124138 533.821053 
+L 1003.448276 533.821053 
+Q 1014.924138 533.821053 1014.924138 522.357193 
+L 1014.924138 406.285614 
+Q 1014.924138 394.821754 1003.448276 394.821754 
+L 58.124138 394.821754 
+Q 46.648276 394.821754 46.648276 406.285614 
+L 46.648276 522.357193 
+Q 46.648276 533.821053 58.124138 533.821053 
+z
+" clip-path="url(#pdfb0d92e6f)" style="fill: #0f172a; fill-opacity: 0.078431"/>
+   </g>
+   <g id="patch_5">
+    <path d="M 58.124138 674.253333 
+L 1003.448276 674.253333 
+Q 1014.924138 674.253333 1014.924138 662.789474 
+L 1014.924138 575.377544 
+Q 1014.924138 563.913684 1003.448276 563.913684 
+L 58.124138 563.913684 
+Q 46.648276 563.913684 46.648276 575.377544 
+L 46.648276 662.789474 
+Q 46.648276 674.253333 58.124138 674.253333 
+z
+" clip-path="url(#pdfb0d92e6f)" style="fill: #0f172a; fill-opacity: 0.078431"/>
+   </g>
+   <g id="patch_6">
+    <path d="M 58.124138 811.819649 
+L 1003.448276 811.819649 
+Q 1014.924138 811.819649 1014.924138 800.355789 
+L 1014.924138 715.809825 
+Q 1014.924138 704.345965 1003.448276 704.345965 
+L 58.124138 704.345965 
+Q 46.648276 704.345965 46.648276 715.809825 
+L 46.648276 800.355789 
+Q 46.648276 811.819649 58.124138 811.819649 
+z
+" clip-path="url(#pdfb0d92e6f)" style="fill: #0f172a; fill-opacity: 0.078431"/>
+   </g>
+   <g id="patch_7">
+    <path d="M 54.537931 146.915789 
+L 999.862069 146.915789 
+Q 1011.337931 146.915789 1011.337931 135.45193 
+L 1011.337931 95.328421 
+Q 1011.337931 83.864561 999.862069 83.864561 
+L 54.537931 83.864561 
+Q 43.062069 83.864561 43.062069 95.328421 
+L 43.062069 135.45193 
+Q 43.062069 146.915789 54.537931 146.915789 
+z
+" clip-path="url(#pdfb0d92e6f)" style="fill: #eef2ff; stroke: #6366f1; stroke-width: 1.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_8">
+    <path d="M 53.103448 232.178246 
+L 1001.296552 232.178246 
+Q 1011.337931 232.178246 1011.337931 222.147368 
+L 1011.337931 186.322807 
+Q 1011.337931 176.29193 1001.296552 176.29193 
+L 53.103448 176.29193 
+Q 43.062069 176.29193 43.062069 186.322807 
+L 43.062069 222.147368 
+Q 43.062069 232.178246 53.103448 232.178246 
+z
+" clip-path="url(#pdfb0d92e6f)" style="fill: #fffbeb; stroke-dasharray: 5.92,2.56; stroke-dashoffset: 0; stroke: #d97706; stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_9">
+    <path d="M 54.537931 361.146667 
+L 999.862069 361.146667 
+Q 1011.337931 361.146667 1011.337931 349.682807 
+L 1011.337931 273.734737 
+Q 1011.337931 262.270877 999.862069 262.270877 
+L 54.537931 262.270877 
+Q 43.062069 262.270877 43.062069 273.734737 
+L 43.062069 349.682807 
+Q 43.062069 361.146667 54.537931 361.146667 
+z
+" clip-path="url(#pdfb0d92e6f)" style="fill: #f0fdfa; stroke: #14b8a6; stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_10">
+    <path d="M 54.537931 530.238596 
+L 999.862069 530.238596 
+Q 1011.337931 530.238596 1011.337931 518.774737 
+L 1011.337931 402.703158 
+Q 1011.337931 391.239298 999.862069 391.239298 
+L 54.537931 391.239298 
+Q 43.062069 391.239298 43.062069 402.703158 
+L 43.062069 518.774737 
+Q 43.062069 530.238596 54.537931 530.238596 
+z
+" clip-path="url(#pdfb0d92e6f)" style="fill: #f0f9ff; stroke: #0284c7; stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_11">
+    <path d="M 54.537931 670.670877 
+L 999.862069 670.670877 
+Q 1011.337931 670.670877 1011.337931 659.207018 
+L 1011.337931 571.795088 
+Q 1011.337931 560.331228 999.862069 560.331228 
+L 54.537931 560.331228 
+Q 43.062069 560.331228 43.062069 571.795088 
+L 43.062069 659.207018 
+Q 43.062069 670.670877 54.537931 670.670877 
+z
+" clip-path="url(#pdfb0d92e6f)" style="fill: #faf5ff; stroke: #9333ea; stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_12">
+    <path d="M 54.537931 808.237193 
+L 999.862069 808.237193 
+Q 1011.337931 808.237193 1011.337931 796.773333 
+L 1011.337931 712.227368 
+Q 1011.337931 700.763509 999.862069 700.763509 
+L 54.537931 700.763509 
+Q 43.062069 700.763509 43.062069 712.227368 
+L 43.062069 796.773333 
+Q 43.062069 808.237193 54.537931 808.237193 
+z
+" clip-path="url(#pdfb0d92e6f)" style="fill: #f1f5f9; stroke: #475569; stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="text_1">
+    <text style="fill: #0f172a; font: 700 16.5px 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: middle" x="527.2" y="38.65737" transform="rotate(-0 527.2 38.65737)">robot_sdk — Layered Hexagonal (Ports &amp; Adapters) Architecture</text>
+   </g>
+   <g id="text_2">
+    <text style="fill: #475569; font: 9.8px 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: middle" x="527.2" y="61.321587" transform="rotate(-0 527.2 61.321587)">Pure C++17 Public API  •  Zero ROS 2 Header Leakage  •  PIMPL Transport &amp; Composable Robot Modules</text>
+   </g>
+   <g id="text_3">
+    <text style="fill: #1d4ed8; font: 700 8.2px 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: start" x="186.510345" y="164.082574" transform="rotate(-0 186.510345 164.082574)">Mode A: Direct</text>
+   </g>
+   <g id="text_4">
+    <text style="fill: #0f766e; font: 700 8.2px 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: start" x="496.358621" y="164.082574" transform="rotate(-0 496.358621 164.082574)">Mode B: Closed-Loop</text>
+   </g>
+   <g id="patch_13">
+    <path d="M 69.6 349.682807 
+L 281.903448 349.682807 
+Q 290.510345 349.682807 290.510345 341.084912 
+L 290.510345 298.095439 
+Q 290.510345 289.497544 281.903448 289.497544 
+L 69.6 289.497544 
+Q 60.993103 289.497544 60.993103 298.095439 
+L 60.993103 341.084912 
+Q 60.993103 349.682807 69.6 349.682807 
+z
+" clip-path="url(#pdfb0d92e6f)" style="fill: #eff6ff; stroke: #3b82f6; stroke-width: 1.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_14">
+    <path d="M 324.22069 349.682807 
+L 647.696552 349.682807 
+Q 656.303448 349.682807 656.303448 341.084912 
+L 656.303448 298.095439 
+Q 656.303448 289.497544 647.696552 289.497544 
+L 324.22069 289.497544 
+Q 315.613793 289.497544 315.613793 298.095439 
+L 315.613793 341.084912 
+Q 315.613793 349.682807 324.22069 349.682807 
+z
+" clip-path="url(#pdfb0d92e6f)" style="fill: #ffffff; stroke: #0d9488; stroke-width: 1.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_15">
+    <path d="M 693.6 349.682807 
+L 984.8 349.682807 
+Q 993.406897 349.682807 993.406897 341.084912 
+L 993.406897 298.095439 
+Q 993.406897 289.497544 984.8 289.497544 
+L 693.6 289.497544 
+Q 684.993103 289.497544 684.993103 298.095439 
+L 684.993103 341.084912 
+Q 684.993103 349.682807 693.6 349.682807 
+z
+" clip-path="url(#pdfb0d92e6f)" style="fill: #ffffff; stroke: #0d9488; stroke-width: 1.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_16">
+    <path d="M 69.6 518.774737 
+L 665.627586 518.774737 
+Q 674.234483 518.774737 674.234483 510.176842 
+L 674.234483 429.929825 
+Q 674.234483 421.33193 665.627586 421.33193 
+L 69.6 421.33193 
+Q 60.993103 421.33193 60.993103 429.929825 
+L 60.993103 510.176842 
+Q 60.993103 518.774737 69.6 518.774737 
+z
+" clip-path="url(#pdfb0d92e6f)" style="fill: #ffffff; stroke: #0284c7; stroke-width: 1.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_17">
+    <path d="M 700.772414 518.774737 
+L 984.8 518.774737 
+Q 993.406897 518.774737 993.406897 510.176842 
+L 993.406897 429.929825 
+Q 993.406897 421.33193 984.8 421.33193 
+L 700.772414 421.33193 
+Q 692.165517 421.33193 692.165517 429.929825 
+L 692.165517 510.176842 
+Q 692.165517 518.774737 700.772414 518.774737 
+z
+" clip-path="url(#pdfb0d92e6f)" style="fill: #ffffff; stroke: #0284c7; stroke-width: 1.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="text_5">
+    <text style="fill: #1d4ed8; font: 700 7.9px 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: start" x="185.075862" y="378.235873" transform="rotate(-0 185.075862 378.235873)">Direct Twist</text>
+   </g>
+   <g id="text_6">
+    <text style="fill: #0f766e; font: 700 7.9px 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: start" x="494.924138" y="378.218592" transform="rotate(-0 494.924138 378.218592)">setVelocity() / getOdometry()</text>
+   </g>
+   <g id="patch_18">
+    <path d="M 69.6 659.207018 
+L 658.455172 659.207018 
+Q 667.062069 659.207018 667.062069 650.609123 
+L 667.062069 601.887719 
+Q 667.062069 593.289825 658.455172 593.289825 
+L 69.6 593.289825 
+Q 60.993103 593.289825 60.993103 601.887719 
+L 60.993103 650.609123 
+Q 60.993103 659.207018 69.6 659.207018 
+z
+" clip-path="url(#pdfb0d92e6f)" style="fill: #ffffff; stroke: #9333ea; stroke-width: 1.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_19">
+    <path d="M 697.186207 659.207018 
+L 984.8 659.207018 
+Q 993.406897 659.207018 993.406897 650.609123 
+L 993.406897 601.887719 
+Q 993.406897 593.289825 984.8 593.289825 
+L 697.186207 593.289825 
+Q 688.57931 593.289825 688.57931 601.887719 
+L 688.57931 650.609123 
+Q 688.57931 659.207018 697.186207 659.207018 
+z
+" clip-path="url(#pdfb0d92e6f)" style="fill: #ffffff; stroke-dasharray: 5.18,2.24; stroke-dashoffset: 0; stroke: #a855f7; stroke-width: 1.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="text_7">
+    <text style="fill: #6b21a8; font: 700 7.8px 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: start" x="372.993103" y="547.284881" transform="rotate(-0 372.993103 547.284881)">publishTwist / subscribeOdom / registerRobot</text>
+   </g>
+   <g id="text_8">
+    <text style="fill: #6b21a8; font: 700 7.8px 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: start" x="849.958621" y="547.301944" transform="rotate(-0 849.958621 547.301944)">Sensor topics</text>
+   </g>
+   <g id="patch_20">
+    <path d="M 76.772414 796.773333 
+L 350.041379 796.773333 
+Q 358.648276 796.773333 358.648276 788.175439 
+L 358.648276 738.021053 
+Q 358.648276 729.423158 350.041379 729.423158 
+L 76.772414 729.423158 
+Q 68.165517 729.423158 68.165517 738.021053 
+L 68.165517 788.175439 
+Q 68.165517 796.773333 76.772414 796.773333 
+z
+" clip-path="url(#pdfb0d92e6f)" style="fill: #ffffff; stroke: #10b981; stroke-width: 1.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_21">
+    <path d="M 390.206897 796.773333 
+L 663.475862 796.773333 
+Q 672.082759 796.773333 672.082759 788.175439 
+L 672.082759 738.021053 
+Q 672.082759 729.423158 663.475862 729.423158 
+L 390.206897 729.423158 
+Q 381.6 729.423158 381.6 738.021053 
+L 381.6 788.175439 
+Q 381.6 796.773333 390.206897 796.773333 
+z
+" clip-path="url(#pdfb0d92e6f)" style="fill: #ffffff; stroke: #0284c7; stroke-width: 1.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_22">
+    <path d="M 704.358621 796.773333 
+L 977.627586 796.773333 
+Q 986.234483 796.773333 986.234483 788.175439 
+L 986.234483 738.021053 
+Q 986.234483 729.423158 977.627586 729.423158 
+L 704.358621 729.423158 
+Q 695.751724 729.423158 695.751724 738.021053 
+L 695.751724 788.175439 
+Q 695.751724 796.773333 704.358621 796.773333 
+z
+" clip-path="url(#pdfb0d92e6f)" style="fill: #ffffff; stroke-dasharray: 5.18,2.24; stroke-dashoffset: 0; stroke: #64748b; stroke-width: 1.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="text_9">
+    <text style="fill: #475569; font: 700 7.8px 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: start" x="537.958621" y="687.734224" transform="rotate(-0 537.958621 687.734224)">DDS Pub/Sub</text>
+   </g>
+   <g id="text_10">
+    <text style="fill: #312e81; font: 700 12.5px 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: middle" x="527.2" y="107.158738" transform="rotate(-0 527.2 107.158738)">Professor's External C++ Application</text>
+   </g>
+   <g id="text_11">
+    <text style="fill: #4338ca; font: 9.3px 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: middle" x="527.2" y="131.408431" transform="rotate(-0 527.2 131.408431)">Pure C++17  •  Zero ROS 2 headers (#include &lt;robot_sdk/...&gt; only)  •  Links librobot_sdk.so</text>
+   </g>
+   <g id="text_12">
+    <text style="fill: #b45309; font: 700 8.8px 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: start" x="60.993103" y="195.046853" transform="rotate(-0 60.993103 195.046853)">PUBLIC API BOUNDARY  (include/robot_sdk/)</text>
+   </g>
+   <g id="text_13">
+    <text style="fill: #0f766e; font: 700 9px 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: start" x="60.993103" y="278.928046" transform="rotate(-0 60.993103 278.928046)">CONTROL &amp; MOTION LAYER</text>
+   </g>
+   <g id="text_14">
+    <text style="fill: #1e40af; font: 700 9.5px 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: middle" x="175.751724" y="309.149974" transform="rotate(-0 175.751724 309.149974)">Mode A — Direct Velocity</text>
+   </g>
+   <g id="text_15">
+    <text style="fill: #1d4ed8; font: 8.2px 'DejaVu Sans Mono'" transform="translate(114.043521 330.154246)">robot-&gt;setVelocity(Twist)</text>
+    <text style="fill: #1d4ed8; font: 8.2px 'DejaVu Sans Mono'" transform="translate(143.663459 339.388727)">robot-&gt;stop()</text>
+   </g>
+   <g id="text_16">
+    <text style="fill: #115e59; font: 700 9.4px 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: middle" x="485.6" y="306.237587" transform="rotate(-0 485.6 306.237587)">MotionController  (Mode B: Blocking + *Async)</text>
+   </g>
+   <g id="text_17">
+    <text style="fill: #334155; font: 7.9px 'Liberation Sans', 'DejaVu Sans', sans-serif" transform="translate(385.458242 328.825001)">moveDistance() • turnAngle() • goTo() • followWaypoints()</text>
+    <text style="fill: #334155; font: 7.9px 'Liberation Sans', 'DejaVu Sans', sans-serif" transform="translate(395.226469 337.334288)">Closed-loop feedback via getOdometry()  |  cancel()</text>
+   </g>
+   <g id="text_18">
+    <text style="fill: #0f766e; font: 700 8.8px 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: middle" x="839.2" y="304.650761" transform="rotate(-0 839.2 304.650761)">«interface» IMotionStrategy</text>
+   </g>
+   <g id="text_19">
+    <text style="fill: #0369a1; font: 700 9px 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: start" x="60.993103" y="407.896467" transform="rotate(-0 60.993103 407.896467)">ROBOT &amp; MODULE LAYER  (Domain Model)</text>
+   </g>
+   <g id="text_20">
+    <text style="fill: #0369a1; font: 700 8.4px 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: middle" x="367.255172" y="435.666093" transform="rotate(-0 367.255172 435.666093)">«interface» IRobot   (setVelocity, stop, getOdometry, lidar, imu, camera, arm, addModule&lt;T&gt;)</text>
+   </g>
+   <g id="patch_23">
+    <path d="M 80.358621 508.74386 
+L 256.082759 508.74386 
+Q 263.255172 508.74386 263.255172 501.578947 
+L 263.255172 452.857544 
+Q 263.255172 445.692632 256.082759 445.692632 
+L 80.358621 445.692632 
+Q 73.186207 445.692632 73.186207 452.857544 
+L 73.186207 501.578947 
+Q 73.186207 508.74386 80.358621 508.74386 
+z
+" clip-path="url(#pdfb0d92e6f)" style="fill: #e0f2fe; stroke: #0ea5e9; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_24">
+    <path d="M 281.186207 508.74386 
+L 464.082759 508.74386 
+Q 471.255172 508.74386 471.255172 501.578947 
+L 471.255172 452.857544 
+Q 471.255172 445.692632 464.082759 445.692632 
+L 281.186207 445.692632 
+Q 274.013793 445.692632 274.013793 452.857544 
+L 274.013793 501.578947 
+Q 274.013793 508.74386 281.186207 508.74386 
+z
+" clip-path="url(#pdfb0d92e6f)" style="fill: #e0f2fe; stroke: #0ea5e9; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_25">
+    <path d="M 489.186207 508.74386 
+L 654.151724 508.74386 
+Q 661.324138 508.74386 661.324138 501.578947 
+L 661.324138 452.857544 
+Q 661.324138 445.692632 654.151724 445.692632 
+L 489.186207 445.692632 
+Q 482.013793 445.692632 482.013793 452.857544 
+L 482.013793 501.578947 
+Q 482.013793 508.74386 489.186207 508.74386 
+z
+" clip-path="url(#pdfb0d92e6f)" style="fill: #e0f2fe; stroke: #0ea5e9; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g id="text_21">
+    <text style="fill: #0369a1; font: 700 8.5px 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: middle" x="842.786207" y="435.710328" transform="rotate(-0 842.786207 435.710328)">Composable Modules («interface» IModule)</text>
+   </g>
+   <g id="text_22">
+    <text style="fill: #7e22ce; font: 700 9px 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: start" x="60.993103" y="576.271905" transform="rotate(-0 60.993103 576.271905)">TRANSPORT LAYER  (Ports &amp; Adapters  •  PIMPL + RAII)</text>
+   </g>
+   <g id="text_23">
+    <text style="fill: #6b21a8; font: 700 9.2px 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: middle" x="363.668966" y="609.28222" transform="rotate(-0 363.668966 609.28222)">Ros2Transport  (std::unique_ptr&lt;Impl&gt; PIMPL — hides all rclcpp headers)</text>
+   </g>
+   <g id="text_24">
+    <text style="fill: #334155; font: 7.9px 'Liberation Sans', 'DejaVu Sans', sans-serif" transform="translate(238.241653 634.784036)">Owns rclcpp::Node • SingleThreadedExecutor (background spin thread)</text>
+    <text style="fill: #334155; font: 7.9px 'Liberation Sans', 'DejaVu Sans', sans-serif" transform="translate(193.21227 643.293324)">RAII lifecycle + safe SIGINT/SIGTERM handler (stops all registered robots before DDS teardown)</text>
+   </g>
+   <g id="text_25">
+    <text style="fill: #7e22ce; font: 700 9.2px 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: middle" x="840.634483" y="610.715203" transform="rotate(-0 840.634483 610.715203)">MockTransport  (Test Adapter)</text>
+   </g>
+   <g id="text_26">
+    <text style="fill: #475569; font: 7.9px 'Liberation Sans', 'DejaVu Sans', sans-serif" transform="translate(784.874678 634.784036)">In-memory pub/sub for fast C++</text>
+    <text style="fill: #475569; font: 7.9px 'Liberation Sans', 'DejaVu Sans', sans-serif" transform="translate(784.217991 643.293324)">unit tests without ROS 2 or DDS</text>
+   </g>
+   <g id="text_27">
+    <text style="fill: #334155; font: 700 8.8px 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: middle" x="527.2" y="716.652467" transform="rotate(-0 527.2 716.652467)">ROS 2 DDS NETWORK  (/cmd_vel, /wheel/odom, /scan, /imu, /camera, thrusters, joints)</text>
+   </g>
+   <g id="text_28">
+    <text style="fill: #065f46; font: 700 9.8px 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: middle" x="213.048276" y="747.698746" transform="rotate(-0 213.048276 747.698746)">AgileX LIMO</text>
+   </g>
+   <g id="text_29">
+    <text style="fill: #334155; font: 8px 'Liberation Sans', 'DejaVu Sans', sans-serif" transform="translate(153.918901 772.322355)">Real hardware (agx ROS 2 Foxy)</text>
+    <text style="fill: #334155; font: 8px 'Liberation Sans', 'DejaVu Sans', sans-serif" transform="translate(145.692651 780.939355)">&amp; limo_ppe Gazebo Harmonic (Jazzy)</text>
+   </g>
+   <g id="text_30">
+    <text style="fill: #075985; font: 700 9.8px 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: middle" x="527.2" y="747.720184" transform="rotate(-0 527.2 747.720184)">BlueROV2</text>
+   </g>
+   <g id="text_31">
+    <text style="fill: #334155; font: 8px 'Liberation Sans', 'DejaVu Sans', sans-serif" transform="translate(455.615 772.322355)">bluerov2_ppe Gazebo Harmonic (Jazzy)</text>
+    <text style="fill: #334155; font: 8px 'Liberation Sans', 'DejaVu Sans', sans-serif" transform="translate(466.070625 780.939355)">6-DOF thrusters + sonar + camera</text>
+   </g>
+   <g id="text_32">
+    <text style="fill: #334155; font: 700 9.8px 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: middle" x="840.634483" y="747.720184" transform="rotate(-0 840.634483 747.720184)">Future Robots</text>
+   </g>
+   <g id="text_33">
+    <text style="fill: #475569; font: 8px 'Liberation Sans', 'DejaVu Sans', sans-serif" transform="translate(777.499483 772.322355)">Plug-in via GenericRobot or custom</text>
+    <text style="fill: #475569; font: 8px 'Liberation Sans', 'DejaVu Sans', sans-serif" transform="translate(780.609483 780.939355)">IRobot registered in RobotFactory</text>
+   </g>
+   <g id="patch_26">
+    <path d="M 68.165517 224.296842 
+L 116.937931 224.296842 
+Q 124.110345 224.296842 124.110345 217.13193 
+L 124.110345 209.967018 
+Q 124.110345 202.802105 116.937931 202.802105 
+L 68.165517 202.802105 
+Q 60.993103 202.802105 60.993103 209.967018 
+L 60.993103 217.13193 
+Q 60.993103 224.296842 68.165517 224.296842 
+z
+" clip-path="url(#pdfb0d92e6f)" style="fill: #fef3c7; stroke: #f59e0b; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_27">
+    <path d="M 139.172414 224.296842 
+L 187.944828 224.296842 
+Q 195.117241 224.296842 195.117241 217.13193 
+L 195.117241 209.967018 
+Q 195.117241 202.802105 187.944828 202.802105 
+L 139.172414 202.802105 
+Q 132 202.802105 132 209.967018 
+L 132 217.13193 
+Q 132 224.296842 139.172414 224.296842 
+z
+" clip-path="url(#pdfb0d92e6f)" style="fill: #fef3c7; stroke: #f59e0b; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_28">
+    <path d="M 210.17931 224.296842 
+L 274.013793 224.296842 
+Q 281.186207 224.296842 281.186207 217.13193 
+L 281.186207 209.967018 
+Q 281.186207 202.802105 274.013793 202.802105 
+L 210.17931 202.802105 
+Q 203.006897 202.802105 203.006897 209.967018 
+L 203.006897 217.13193 
+Q 203.006897 224.296842 210.17931 224.296842 
+z
+" clip-path="url(#pdfb0d92e6f)" style="fill: #fef3c7; stroke: #f59e0b; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_29">
+    <path d="M 296.248276 224.296842 
+L 367.613793 224.296842 
+Q 374.786207 224.296842 374.786207 217.13193 
+L 374.786207 209.967018 
+Q 374.786207 202.802105 367.613793 202.802105 
+L 296.248276 202.802105 
+Q 289.075862 202.802105 289.075862 209.967018 
+L 289.075862 217.13193 
+Q 289.075862 224.296842 296.248276 224.296842 
+z
+" clip-path="url(#pdfb0d92e6f)" style="fill: #fef3c7; stroke: #f59e0b; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_30">
+    <path d="M 389.848276 224.296842 
+L 446.151724 224.296842 
+Q 453.324138 224.296842 453.324138 217.13193 
+L 453.324138 209.967018 
+Q 453.324138 202.802105 446.151724 202.802105 
+L 389.848276 202.802105 
+Q 382.675862 202.802105 382.675862 209.967018 
+L 382.675862 217.13193 
+Q 382.675862 224.296842 389.848276 224.296842 
+z
+" clip-path="url(#pdfb0d92e6f)" style="fill: #fef3c7; stroke: #f59e0b; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_31">
+    <path d="M 468.386207 224.296842 
+L 517.158621 224.296842 
+Q 524.331034 224.296842 524.331034 217.13193 
+L 524.331034 209.967018 
+Q 524.331034 202.802105 517.158621 202.802105 
+L 468.386207 202.802105 
+Q 461.213793 202.802105 461.213793 209.967018 
+L 461.213793 217.13193 
+Q 461.213793 224.296842 468.386207 224.296842 
+z
+" clip-path="url(#pdfb0d92e6f)" style="fill: #fef3c7; stroke: #f59e0b; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_32">
+    <path d="M 539.393103 224.296842 
+L 618.289655 224.296842 
+Q 625.462069 224.296842 625.462069 217.13193 
+L 625.462069 209.967018 
+Q 625.462069 202.802105 618.289655 202.802105 
+L 539.393103 202.802105 
+Q 532.22069 202.802105 532.22069 209.967018 
+L 532.22069 217.13193 
+Q 532.22069 224.296842 539.393103 224.296842 
+z
+" clip-path="url(#pdfb0d92e6f)" style="fill: #fef3c7; stroke: #f59e0b; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_33">
+    <path d="M 713.682759 224.296842 
+L 986.234483 224.296842 
+Q 993.406897 224.296842 993.406897 217.13193 
+L 993.406897 199.93614 
+Q 993.406897 192.771228 986.234483 192.771228 
+L 713.682759 192.771228 
+Q 706.510345 192.771228 706.510345 199.93614 
+L 706.510345 217.13193 
+Q 706.510345 224.296842 713.682759 224.296842 
+z
+" clip-path="url(#pdfb0d92e6f)" style="fill: #ffedd5; stroke: #ea580c; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_34">
+    <path d="M 702.924138 342.517895 
+L 780.386207 342.517895 
+Q 787.558621 342.517895 787.558621 335.352982 
+L 787.558621 325.322105 
+Q 787.558621 318.157193 780.386207 318.157193 
+L 702.924138 318.157193 
+Q 695.751724 318.157193 695.751724 325.322105 
+L 695.751724 335.352982 
+Q 695.751724 342.517895 702.924138 342.517895 
+z
+" clip-path="url(#pdfb0d92e6f)" style="fill: #ccfbf1; stroke: #14b8a6; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_35">
+    <path d="M 800.468966 342.517895 
+L 877.931034 342.517895 
+Q 885.103448 342.517895 885.103448 335.352982 
+L 885.103448 325.322105 
+Q 885.103448 318.157193 877.931034 318.157193 
+L 800.468966 318.157193 
+Q 793.296552 318.157193 793.296552 325.322105 
+L 793.296552 335.352982 
+Q 793.296552 342.517895 800.468966 342.517895 
+z
+" clip-path="url(#pdfb0d92e6f)" style="fill: #ccfbf1; stroke: #14b8a6; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_36">
+    <path d="M 898.013793 342.517895 
+L 976.910345 342.517895 
+Q 984.082759 342.517895 984.082759 335.352982 
+L 984.082759 325.322105 
+Q 984.082759 318.157193 976.910345 318.157193 
+L 898.013793 318.157193 
+Q 890.841379 318.157193 890.841379 325.322105 
+L 890.841379 335.352982 
+Q 890.841379 342.517895 898.013793 342.517895 
+z
+" clip-path="url(#pdfb0d92e6f)" style="fill: #ccfbf1; stroke: #14b8a6; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_37">
+    <path d="M 713.682759 418.465965 
+L 986.234483 418.465965 
+Q 993.406897 418.465965 993.406897 411.301053 
+L 993.406897 404.13614 
+Q 993.406897 396.971228 986.234483 396.971228 
+L 713.682759 396.971228 
+Q 706.510345 396.971228 706.510345 404.13614 
+L 706.510345 411.301053 
+Q 706.510345 418.465965 713.682759 418.465965 
+z
+" clip-path="url(#pdfb0d92e6f)" style="fill: #e0f2fe; stroke: #0284c7; stroke-linejoin: miter"/>
+   </g>
+   <g id="text_34">
+    <text style="fill: #0c4a6e; font: 700 9.3px 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: middle" x="167.862069" y="463.86036" transform="rotate(-0 167.862069 463.86036)">LimoRobot</text>
+   </g>
+   <g id="text_35">
+    <text style="fill: #334155; font: 7.6px 'Liberation Sans', 'DejaVu Sans', sans-serif" transform="translate(130.551413 482.461268)">Diff-drive / Ackermann</text>
+    <text style="fill: #334155; font: 7.6px 'Liberation Sans', 'DejaVu Sans', sans-serif" transform="translate(132.167006 490.647418)">Default: /wheel/odom</text>
+    <text style="fill: #334155; font: 7.6px 'Liberation Sans', 'DejaVu Sans', sans-serif" transform="translate(132.380756 498.833568)">Velocity safety clamp</text>
+   </g>
+   <g id="text_36">
+    <text style="fill: #0c4a6e; font: 700 9.3px 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: middle" x="372.993103" y="463.86036" transform="rotate(-0 372.993103 463.86036)">BlueRov2Robot</text>
+   </g>
+   <g id="text_37">
+    <text style="fill: #334155; font: 7.6px 'Liberation Sans', 'DejaVu Sans', sans-serif" transform="translate(337.312885 482.461268)">6-DOF thruster mixer</text>
+    <text style="fill: #334155; font: 7.6px 'Liberation Sans', 'DejaVu Sans', sans-serif" transform="translate(332.982072 490.647418)">setThrusters() + cam tilt</text>
+    <text style="fill: #334155; font: 7.6px 'Liberation Sans', 'DejaVu Sans', sans-serif" transform="translate(333.712385 498.833568)">Sonar + IMU + Camera</text>
+   </g>
+   <g id="text_38">
+    <text style="fill: #0c4a6e; font: 700 9.3px 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: middle" x="571.668966" y="463.86036" transform="rotate(-0 571.668966 463.86036)">GenericRobot</text>
+   </g>
+   <g id="text_39">
+    <text style="fill: #334155; font: 7.6px 'Liberation Sans', 'DejaVu Sans', sans-serif" transform="translate(526.858653 482.461268)">Config-driven Twist+Odom</text>
+    <text style="fill: #334155; font: 7.6px 'Liberation Sans', 'DejaVu Sans', sans-serif" transform="translate(541.465497 490.647418)">Extensible for any</text>
+    <text style="fill: #334155; font: 7.6px 'Liberation Sans', 'DejaVu Sans', sans-serif" transform="translate(539.777466 498.833568)">future ROS 2 robot</text>
+   </g>
+   <g id="patch_38">
+    <path d="M 711.531034 470.053333 
+L 829.875862 470.053333 
+Q 837.048276 470.053333 837.048276 462.888421 
+L 837.048276 452.857544 
+Q 837.048276 445.692632 829.875862 445.692632 
+L 711.531034 445.692632 
+Q 704.358621 445.692632 704.358621 452.857544 
+L 704.358621 462.888421 
+Q 704.358621 470.053333 711.531034 470.053333 
+z
+" clip-path="url(#pdfb0d92e6f)" style="fill: #f0f9ff; stroke: #38bdf8; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_39">
+    <path d="M 854.97931 470.053333 
+L 973.324138 470.053333 
+Q 980.496552 470.053333 980.496552 462.888421 
+L 980.496552 452.857544 
+Q 980.496552 445.692632 973.324138 445.692632 
+L 854.97931 445.692632 
+Q 847.806897 445.692632 847.806897 452.857544 
+L 847.806897 462.888421 
+Q 847.806897 470.053333 854.97931 470.053333 
+z
+" clip-path="url(#pdfb0d92e6f)" style="fill: #f0f9ff; stroke: #38bdf8; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_40">
+    <path d="M 711.531034 505.877895 
+L 829.875862 505.877895 
+Q 837.048276 505.877895 837.048276 498.712982 
+L 837.048276 488.682105 
+Q 837.048276 481.517193 829.875862 481.517193 
+L 711.531034 481.517193 
+Q 704.358621 481.517193 704.358621 488.682105 
+L 704.358621 498.712982 
+Q 704.358621 505.877895 711.531034 505.877895 
+z
+" clip-path="url(#pdfb0d92e6f)" style="fill: #f0f9ff; stroke: #38bdf8; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_41">
+    <path d="M 854.97931 505.877895 
+L 973.324138 505.877895 
+Q 980.496552 505.877895 980.496552 498.712982 
+L 980.496552 488.682105 
+Q 980.496552 481.517193 973.324138 481.517193 
+L 854.97931 481.517193 
+Q 847.806897 481.517193 847.806897 488.682105 
+L 847.806897 498.712982 
+Q 847.806897 505.877895 854.97931 505.877895 
+z
+" clip-path="url(#pdfb0d92e6f)" style="fill: #f0f9ff; stroke: #38bdf8; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_42">
+    <path d="M 656.303448 586.841404 
+L 986.234483 586.841404 
+Q 993.406897 586.841404 993.406897 579.676491 
+L 993.406897 573.22807 
+Q 993.406897 566.063158 986.234483 566.063158 
+L 656.303448 566.063158 
+Q 649.131034 566.063158 649.131034 573.22807 
+L 649.131034 579.676491 
+Q 649.131034 586.841404 656.303448 586.841404 
+z
+" clip-path="url(#pdfb0d92e6f)" style="fill: #f3e8ff; stroke: #a855f7; stroke-linejoin: miter"/>
+   </g>
+   <g id="text_40">
+    <text style="fill: #78350f; font: 8.2px 'DejaVu Sans Mono'; text-anchor: middle" x="92.551724" y="215.833942" transform="rotate(-0 92.551724 215.833942)">Pose3D</text>
+   </g>
+   <g id="text_41">
+    <text style="fill: #78350f; font: 8.2px 'DejaVu Sans Mono'; text-anchor: middle" x="163.558621" y="215.833942" transform="rotate(-0 163.558621 215.833942)">Twist</text>
+   </g>
+   <g id="text_42">
+    <text style="fill: #78350f; font: 8.2px 'DejaVu Sans Mono'; text-anchor: middle" x="242.096552" y="215.833942" transform="rotate(-0 242.096552 215.833942)">Odometry</text>
+   </g>
+   <g id="text_43">
+    <text style="fill: #78350f; font: 8.2px 'DejaVu Sans Mono'; text-anchor: middle" x="331.931034" y="215.833942" transform="rotate(-0 331.931034 215.833942)">LaserScan</text>
+   </g>
+   <g id="text_44">
+    <text style="fill: #78350f; font: 8.2px 'DejaVu Sans Mono'; text-anchor: middle" x="418" y="215.833942" transform="rotate(-0 418 215.833942)">ImuData</text>
+   </g>
+   <g id="text_45">
+    <text style="fill: #78350f; font: 8.2px 'DejaVu Sans Mono'; text-anchor: middle" x="492.772414" y="215.777567" transform="rotate(-0 492.772414 215.777567)">Image</text>
+   </g>
+   <g id="text_46">
+    <text style="fill: #78350f; font: 8.2px 'DejaVu Sans Mono'; text-anchor: middle" x="578.841379" y="215.833942" transform="rotate(-0 578.841379 215.833942)">JointState</text>
+   </g>
+   <g id="text_47">
+    <text style="fill: #9a3412; font: 700 7.8px 'Liberation Sans', 'DejaVu Sans', sans-serif" transform="translate(775.19623 206.350279)">Optional Escape Hatch: ros2_native.hpp</text>
+    <text style="fill: #9a3412; font: 700 7.8px 'Liberation Sans', 'DejaVu Sans', sans-serif" transform="translate(790.142371 214.751854)">(advanced rclcpp::Node access)</text>
+   </g>
+   <g id="patch_43">
+    <path d="M 175.751724 148.913166 
+Q 175.751724 161.601579 175.751724 172.053923 
+" clip-path="url(#pdfb0d92e6f)" style="fill: none; stroke: #2563eb; stroke-width: 2; stroke-linecap: round"/>
+    <path d="M 178.351724 166.853923 
+L 175.751724 172.053923 
+L 173.151724 166.853923 
+L 178.351724 166.853923 
+z
+" clip-path="url(#pdfb0d92e6f)" style="fill: #2563eb; stroke: #2563eb; stroke-width: 2; stroke-linecap: round"/>
+   </g>
+   <g id="patch_44">
+    <path d="M 485.6 148.913166 
+Q 485.6 161.601579 485.6 172.053923 
+" clip-path="url(#pdfb0d92e6f)" style="fill: none; stroke: #0d9488; stroke-width: 2; stroke-linecap: round"/>
+    <path d="M 488.2 166.853923 
+L 485.6 172.053923 
+L 483 166.853923 
+L 488.2 166.853923 
+z
+" clip-path="url(#pdfb0d92e6f)" style="fill: #0d9488; stroke: #0d9488; stroke-width: 2; stroke-linecap: round"/>
+   </g>
+   <g id="text_48">
+    <text style="fill: #134e4a; font: 700 7.8px 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: middle" x="741.655172" y="332.354575" transform="rotate(-0 741.655172 332.354575)">DiffDrive</text>
+   </g>
+   <g id="text_49">
+    <text style="fill: #134e4a; font: 700 7.8px 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: middle" x="839.2" y="332.354575" transform="rotate(-0 839.2 332.354575)">Ackermann</text>
+   </g>
+   <g id="text_50">
+    <text style="fill: #134e4a; font: 700 7.6px 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: middle" x="937.462069" y="332.302856" transform="rotate(-0 937.462069 332.302856)">Holonomic3D</text>
+   </g>
+   <g id="patch_45">
+    <path d="M 175.751724 234.180258 
+Q 175.751724 247.226005 175.751724 258.035684 
+" clip-path="url(#pdfb0d92e6f)" style="fill: none; stroke: #2563eb; stroke-width: 2; stroke-linecap: round"/>
+    <path d="M 178.351724 252.835684 
+L 175.751724 258.035684 
+L 173.151724 252.835684 
+L 178.351724 252.835684 
+z
+" clip-path="url(#pdfb0d92e6f)" style="fill: #2563eb; stroke: #2563eb; stroke-width: 2; stroke-linecap: round"/>
+   </g>
+   <g id="patch_46">
+    <path d="M 485.6 234.180258 
+Q 485.6 247.226005 485.6 258.035684 
+" clip-path="url(#pdfb0d92e6f)" style="fill: none; stroke: #0d9488; stroke-width: 2; stroke-linecap: round"/>
+    <path d="M 488.2 252.835684 
+L 485.6 258.035684 
+L 483 252.835684 
+L 488.2 252.835684 
+z
+" clip-path="url(#pdfb0d92e6f)" style="fill: #0d9488; stroke: #0d9488; stroke-width: 2; stroke-linecap: round"/>
+   </g>
+   <g id="patch_47">
+    <path d="M 658.303179 319.590175 
+Q 670.64955 319.590175 681.318869 319.590175 
+" clip-path="url(#pdfb0d92e6f)" style="fill: none; stroke: #0f766e; stroke-width: 1.5; stroke-linecap: round"/>
+    <path d="M 676.118869 316.990175 
+L 681.318869 319.590175 
+L 676.118869 322.190175 
+L 676.118869 316.990175 
+z
+" clip-path="url(#pdfb0d92e6f)" style="fill: #0f766e; stroke: #0f766e; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g id="text_51">
+    <text style="fill: #075985; font: 700 7.5px 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: middle" x="849.958621" y="409.641643" transform="rotate(-0 849.958621 409.641643)">RobotFactory: createLimo / createBlueRov2 / createGeneric / register</text>
+   </g>
+   <g id="text_52">
+    <text style="fill: #0c4a6e; font: 700 8px 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: middle" x="770.703448" y="459.941732" transform="rotate(-0 770.703448 459.941732)">LidarModule</text>
+   </g>
+   <g id="text_53">
+    <text style="fill: #0c4a6e; font: 700 8px 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: middle" x="914.151724" y="459.941732" transform="rotate(-0 914.151724 459.941732)">ImuModule</text>
+   </g>
+   <g id="text_54">
+    <text style="fill: #0c4a6e; font: 700 8px 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: middle" x="770.703448" y="495.766294" transform="rotate(-0 770.703448 495.766294)">CameraModule</text>
+   </g>
+   <g id="text_55">
+    <text style="fill: #0c4a6e; font: 700 7.6px 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: middle" x="914.151724" y="495.662856" transform="rotate(-0 914.151724 495.662856)">ArmModule / Sensor&lt;T&gt;</text>
+   </g>
+   <g id="patch_48">
+    <path d="M 677.91214 470.053333 
+Q 683.198817 470.053333 688.485495 470.053333 
+" clip-path="url(#pdfb0d92e6f)" style="fill: none; stroke: #0284c7; stroke-width: 1.5; stroke-linecap: round"/>
+    <path d="M 683.11214 472.653333 
+L 677.91214 470.053333 
+L 683.11214 467.453333 
+L 683.11214 472.653333 
+z
+" clip-path="url(#pdfb0d92e6f)" style="fill: #0284c7; stroke: #0284c7; stroke-width: 1.5; stroke-linecap: round"/>
+    <path d="M 683.285495 467.453333 
+L 688.485495 470.053333 
+L 683.285495 472.653333 
+L 683.285495 467.453333 
+z
+" clip-path="url(#pdfb0d92e6f)" style="fill: #0284c7; stroke: #0284c7; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g id="patch_49">
+    <path d="M 175.751724 363.148679 
+Q 175.751724 376.194426 175.751724 387.004105 
+" clip-path="url(#pdfb0d92e6f)" style="fill: none; stroke: #2563eb; stroke-width: 2; stroke-linecap: round"/>
+    <path d="M 178.351724 381.804105 
+L 175.751724 387.004105 
+L 173.151724 381.804105 
+L 178.351724 381.804105 
+z
+" clip-path="url(#pdfb0d92e6f)" style="fill: #2563eb; stroke: #2563eb; stroke-width: 2; stroke-linecap: round"/>
+   </g>
+   <g id="patch_50">
+    <path d="M 485.6 363.148679 
+Q 485.6 376.194426 485.6 387.004105 
+" clip-path="url(#pdfb0d92e6f)" style="fill: none; stroke: #0d9488; stroke-width: 2; stroke-linecap: round"/>
+    <path d="M 488.2 381.804105 
+L 485.6 387.004105 
+L 483 381.804105 
+L 488.2 381.804105 
+z
+" clip-path="url(#pdfb0d92e6f)" style="fill: #0d9488; stroke: #0d9488; stroke-width: 2; stroke-linecap: round"/>
+   </g>
+   <g id="text_56">
+    <text style="fill: #581c87; font: 700 7.4px 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: middle" x="821.268966" y="578.349687" transform="rotate(-0 821.268966 578.349687)">«interface» ITransport  (publishTwist/Scalar, subscribe*, registerRobot)</text>
+   </g>
+   <g id="patch_51">
+    <path d="M 363.668966 534.364873 
+Q 363.668966 545.286356 363.668966 556.207839 
+" clip-path="url(#pdfb0d92e6f)" style="fill: none; stroke: #7e22ce; stroke-width: 1.9; stroke-linecap: round"/>
+    <path d="M 361.068966 539.564873 
+L 363.668966 534.364873 
+L 366.268966 539.564873 
+L 361.068966 539.564873 
+z
+" clip-path="url(#pdfb0d92e6f)" style="fill: #7e22ce; stroke: #7e22ce; stroke-width: 1.9; stroke-linecap: round"/>
+    <path d="M 366.268966 551.007839 
+L 363.668966 556.207839 
+L 361.068966 551.007839 
+L 366.268966 551.007839 
+z
+" clip-path="url(#pdfb0d92e6f)" style="fill: #7e22ce; stroke: #7e22ce; stroke-width: 1.9; stroke-linecap: round"/>
+   </g>
+   <g id="patch_52">
+    <path d="M 840.634483 534.029463 
+Q 840.634483 545.286356 840.634483 556.543249 
+" clip-path="url(#pdfb0d92e6f)" style="fill: none; stroke: #7e22ce; stroke-width: 1.6; stroke-linecap: round"/>
+    <path d="M 838.034483 539.229463 
+L 840.634483 534.029463 
+L 843.234483 539.229463 
+L 838.034483 539.229463 
+z
+" clip-path="url(#pdfb0d92e6f)" style="fill: #7e22ce; stroke: #7e22ce; stroke-width: 1.6; stroke-linecap: round"/>
+    <path d="M 843.234483 551.343249 
+L 840.634483 556.543249 
+L 838.034483 551.343249 
+L 843.234483 551.343249 
+z
+" clip-path="url(#pdfb0d92e6f)" style="fill: #7e22ce; stroke: #7e22ce; stroke-width: 1.6; stroke-linecap: round"/>
+   </g>
+   <g id="patch_53">
+    <path d="M 213.048276 674.685351 
+Q 213.048276 685.718637 213.048276 696.751923 
+" clip-path="url(#pdfb0d92e6f)" style="fill: none; stroke: #475569; stroke-width: 1.8; stroke-linecap: round"/>
+    <path d="M 210.448276 679.885351 
+L 213.048276 674.685351 
+L 215.648276 679.885351 
+L 210.448276 679.885351 
+z
+" clip-path="url(#pdfb0d92e6f)" style="fill: #475569; stroke: #475569; stroke-width: 1.8; stroke-linecap: round"/>
+    <path d="M 215.648276 691.551923 
+L 213.048276 696.751923 
+L 210.448276 691.551923 
+L 215.648276 691.551923 
+z
+" clip-path="url(#pdfb0d92e6f)" style="fill: #475569; stroke: #475569; stroke-width: 1.8; stroke-linecap: round"/>
+   </g>
+   <g id="patch_54">
+    <path d="M 527.2 674.685351 
+Q 527.2 685.718637 527.2 696.751923 
+" clip-path="url(#pdfb0d92e6f)" style="fill: none; stroke: #475569; stroke-width: 1.8; stroke-linecap: round"/>
+    <path d="M 524.6 679.885351 
+L 527.2 674.685351 
+L 529.8 679.885351 
+L 524.6 679.885351 
+z
+" clip-path="url(#pdfb0d92e6f)" style="fill: #475569; stroke: #475569; stroke-width: 1.8; stroke-linecap: round"/>
+    <path d="M 529.8 691.551923 
+L 527.2 696.751923 
+L 524.6 691.551923 
+L 529.8 691.551923 
+z
+" clip-path="url(#pdfb0d92e6f)" style="fill: #475569; stroke: #475569; stroke-width: 1.8; stroke-linecap: round"/>
+   </g>
+   <g id="patch_55">
+    <path d="M 840.634483 674.238137 
+Q 840.634483 685.718637 840.634483 697.199136 
+" clip-path="url(#pdfb0d92e6f)" style="fill: none; stroke-dasharray: 5.18,2.24; stroke-dashoffset: 0; stroke: #64748b; stroke-width: 1.4; stroke-linecap: round"/>
+    <path d="M 838.034483 679.438137 
+L 840.634483 674.238137 
+L 843.234483 679.438137 
+L 838.034483 679.438137 
+z
+" clip-path="url(#pdfb0d92e6f)" style="fill: #64748b; stroke-dasharray: 5.18,2.24; stroke-dashoffset: 0; stroke: #64748b; stroke-width: 1.4; stroke-linecap: round"/>
+    <path d="M 843.234483 691.999136 
+L 840.634483 697.199136 
+L 838.034483 691.999136 
+L 843.234483 691.999136 
+z
+" clip-path="url(#pdfb0d92e6f)" style="fill: #64748b; stroke-dasharray: 5.18,2.24; stroke-dashoffset: 0; stroke: #64748b; stroke-width: 1.4; stroke-linecap: round"/>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="pdfb0d92e6f">
+   <rect x="7.2" y="7.2" width="1040" height="816.8"/>
+  </clipPath>
+ </defs>
+</svg>

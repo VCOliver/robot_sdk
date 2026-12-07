@@ -1,0 +1,36 @@
+@PACKAGE_INIT@
+
+include(CMakeFindDependencyMacro)
+find_dependency(Threads)
+
+include("${CMAKE_CURRENT_LIST_DIR}/robot_sdkTargets.cmake")
+
+# Optional escape-hatch target: robot_sdk::ros2_native
+# Only expose/require rclcpp if the user requested the ros2_native component
+# or if rclcpp is already discoverable on CMAKE_PREFIX_PATH.
+set(_robot_sdk_require_native FALSE)
+if("ros2_native" IN_LIST robot_sdk_FIND_COMPONENTS)
+    set(_robot_sdk_require_native TRUE)
+endif()
+
+if(_robot_sdk_require_native)
+    find_dependency(rclcpp)
+else()
+    find_package(rclcpp QUIET)
+endif()
+
+if(rclcpp_FOUND AND NOT TARGET robot_sdk::ros2_native)
+    add_library(robot_sdk::ros2_native INTERFACE IMPORTED)
+    if(TARGET rclcpp::rclcpp)
+        set_target_properties(robot_sdk::ros2_native PROPERTIES
+            INTERFACE_LINK_LIBRARIES "robot_sdk::robot_sdk;rclcpp::rclcpp"
+        )
+    else()
+        set_target_properties(robot_sdk::ros2_native PROPERTIES
+            INTERFACE_INCLUDE_DIRECTORIES "${rclcpp_INCLUDE_DIRS}"
+            INTERFACE_LINK_LIBRARIES "robot_sdk::robot_sdk;${rclcpp_LIBRARIES}"
+        )
+    endif()
+endif()
+
+check_required_components(robot_sdk)
