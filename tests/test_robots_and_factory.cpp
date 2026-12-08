@@ -51,6 +51,7 @@ void testLimoRobot() {
     CHECK(default_cfg.odom_topic == "/wheel/odom");
     CHECK(default_cfg.status_topic == "/limo_status");
     CHECK(default_cfg.auto_detect_kinematics);
+    CHECK(default_cfg.enable_arm);
     CHECK_NEAR(default_cfg.min_ackermann_linear_speed, 0.20, 1e-9);
 
     {
@@ -61,7 +62,8 @@ void testLimoRobot() {
         CHECK(!limo.hasDetectedKinematics());
         CHECK(limo.lidar() != nullptr);
         CHECK(limo.imu() != nullptr);
-        CHECK(limo.arm() == nullptr); // enable_arm is false by default
+        CHECK(limo.arm() != nullptr); // enable_arm is true by default
+        CHECK(limo.arm()->commandMode() == robot_sdk::ArmCommandMode::Service);
 
         // Odometry subscription on "/wheel/odom"
         robot_sdk::Odometry odom;
@@ -142,10 +144,18 @@ void testLimoRobot() {
     CHECK_NEAR(stopped->linear.x, 0.0, 1e-9);
     CHECK_NEAR(stopped->angular.z, 0.0, 1e-9);
 
-    // Optional ArmModule on physical LIMO defaults to Service mode (listen_real_service)
+    // Disabling ArmModule explicitly via enable_arm = false
+    {
+        robot_sdk::LimoConfig no_arm_cfg;
+        no_arm_cfg.enable_arm = false;
+        robot_sdk::LimoRobot no_arm_limo(transport, no_arm_cfg);
+        CHECK(no_arm_limo.arm() == nullptr);
+    }
+
+    // ArmModule on physical LIMO is enabled by default in Service mode (listen_real_service)
     {
         robot_sdk::LimoConfig phys_arm_cfg;
-        phys_arm_cfg.enable_arm = true;
+        CHECK(phys_arm_cfg.enable_arm);
         CHECK(phys_arm_cfg.arm_command_mode == robot_sdk::ArmCommandMode::Service);
 
         robot_sdk::LimoRobot phys_limo(transport, phys_arm_cfg);
@@ -166,7 +176,6 @@ void testLimoRobot() {
     // Explicit legacy ArmCommandMode::JointState on /joint_states
     {
         robot_sdk::LimoConfig js_arm_cfg;
-        js_arm_cfg.enable_arm = true;
         js_arm_cfg.arm_command_mode = robot_sdk::ArmCommandMode::JointState;
         CHECK(js_arm_cfg.arm_joint_cmd_topic == "/joint_states");
 
@@ -180,10 +189,9 @@ void testLimoRobot() {
         CHECK_NEAR(js->positions[0], 30.0 * 3.14159265358979323846 / 180.0, 1e-6);
     }
 
-    // Optional ArmModule + Gazebo PerJointScalar mode + custom sim odom topic
+    // ArmModule + Gazebo PerJointScalar mode + custom sim odom topic
     robot_sdk::LimoConfig sim_arm_cfg;
     sim_arm_cfg.odom_topic = "/odom";
-    sim_arm_cfg.enable_arm = true;
     sim_arm_cfg.arm_command_mode = robot_sdk::ArmCommandMode::PerJointScalar;
     robot_sdk::LimoRobot sim_limo(transport, sim_arm_cfg);
     CHECK(sim_limo.arm() != nullptr);

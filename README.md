@@ -75,13 +75,11 @@ int main() {
 
     auto future = ctrl.goToAsync(robot_sdk::Pose3D::from2D(1.0, 1.0, 0.0), params);
     std::cout << "Async goTo: " << robot_sdk::toString(future.get()) << "\n";
-    // Optional myCobot 280 M5 arm in ArmCommandMode::Service (default)
-    // cfg.enable_arm = true;
-    // auto limo_with_arm = robot_sdk::RobotFactory::createLimo(transport, cfg);
-    // if (auto coords = limo_with_arm->arm()->getCoords()) {
-    //     coords->x += 20.0;
-    //     limo_with_arm->arm()->setCoords(*coords, 25, robot_sdk::ArmMoveMode::Linear);
-    // }
+    // myCobot 280 M5 arm is attached by default in ArmCommandMode::Service
+    if (auto coords = limo.arm()->getCoords()) {
+        coords->x += 20.0;
+        limo.arm()->setCoords(*coords, 25, robot_sdk::ArmMoveMode::Linear);
+    }
 
     return 0; // RAII stops the robot and shuts down ROS 2 cleanly
 }
