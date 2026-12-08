@@ -167,12 +167,17 @@ ctest --test-dir build --output-on-failure
    ros2 launch limo_base limo_base.launch.py
    # Or full bringup (base + LiDAR + static TFs):
    # ros2 launch limo_base limo_start.launch.py
-   # Or full bringup including the myCobot 280 M5 arm driver:
+   # Or full bringup including the myCobot 280 M5 arm driver (arm_mode:=service default):
    # ros2 launch limo_base limo_all.launch.py
+   # Or legacy slider mode:
+   # ros2 launch limo_base limo_all.launch.py arm_mode:=slider
    ```
-   To run the myCobot 280 M5 driver standalone (without launching the full stack):
+   To run a myCobot 280 M5 driver standalone (without launching the full stack):
    ```bash
-   ros2 run mycobot_280 slider_control_adaptive_gripper --ros-args -p port:=/dev/ttyACM0 -p baud:=115200
+   # Default Service mode (Cartesian coords + joint angles + gripper):
+   ros2 run mycobot_280 listen_real_service --ros-args -p port:=/dev/ttyACM0 -p baud:=115200
+   # Or legacy slider mode:
+   # ros2 run mycobot_280 slider_control_adaptive_gripper --ros-args -p port:=/dev/ttyACM0 -p baud:=115200
    ```
 
 3. Inspect `/limo_status` to check battery voltage, error code (`0` = OK), and chassis steering mode (`motion_mode`):
@@ -225,20 +230,24 @@ Because AgileX LIMO is the default robot, `LimoConfig::odom_topic` defaults to *
 
 #### Testing the myCobot 280 M5 Arm on Physical `agx`
 
-Ensure the workspace above the LIMO is clear before running arm demos. Both arm executables default to `ArmCommandMode::JointState` on `/joint_states` (matching `mycobot_280 slider_control_adaptive_gripper`):
+Ensure the workspace above the LIMO is clear before running arm demos. Both arm executables default to `ArmCommandMode::Service` in **Cartesian coordinates mode** (matching `mycobot_280 listen_real_service` launched by `limo_all.launch.py` with `arm_mode:=service`):
 
 ```bash
-# Launch the arm driver (either via limo_all.launch.py or standalone slider_control_adaptive_gripper)
+# Launch the arm driver via limo_all.launch.py (arm_mode:=service is the default)
 ros2 launch limo_base limo_all.launch.py
-# Or standalone:
-# ros2 run mycobot_280 slider_control_adaptive_gripper --ros-args -p port:=/dev/ttyACM0 -p baud:=115200
+# Or explicitly select legacy slider mode:
+# ros2 launch limo_base limo_all.launch.py arm_mode:=slider
 
 # In another sourced terminal:
-# 1. Gentle arm + gripper sequence (locks Joint 2 at 0 deg to prevent chassis collision)
+# 1. Default Cartesian coordinates demo (reads /get_coords, gentle +20 mm X / -20 mm Z Linear offsets, gripper cycle, goHome)
 ./build/arm_demo
 
-# 2. Interactive arm + gripper keyboard teleop (--fr for AZERTY, --lock-j2 to lock Joint 2 at 0 deg)
-./build/arm_teleop_demo --fr --lock-j2
+# 2. Optional joint-space demo (still uses Service mode; locks Joint 2 at 0 deg)
+./build/arm_demo --joints
+
+# 3. Interactive arm + gripper keyboard teleop (starts in Cartesian Coords; press 'm' to toggle Coords <-> Joints; --fr for AZERTY)
+./build/arm_teleop_demo --fr
+# Add --joints to start in Joint mode, --lock-j2 to lock Joint 2 at 0 deg, or --slider for legacy slider_control_adaptive_gripper
 ```
 
 Press `Ctrl+C` (or `q` / `a` in `arm_teleop_demo`) at any time to stop immediately while **holding the arm's current position**.

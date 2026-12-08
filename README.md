@@ -10,13 +10,13 @@ It is designed around **PIMPL + Hexagonal Architecture** so external C++ applica
 
 ## Key Features
 
-- **Zero ROS 2 Header Leakage:** Public headers under [`include/robot_sdk/`](include/robot_sdk/robot_sdk.hpp) expose pure C++17 types (`Pose3D`, `Twist`, `Odometry`, `LaserScan`, `ImuData`, `ImageData`, `JointState`). All `rclcpp` and ROS 2 message headers are isolated inside `Ros2Transport` via PIMPL and linked `PRIVATE` into `librobot_sdk.so`.
+- **Zero ROS 2 Header Leakage:** Public headers under [`include/robot_sdk/`](include/robot_sdk/robot_sdk.hpp) expose pure C++17 types (`Pose3D`, `Twist`, `Odometry`, `LaserScan`, `ImuData`, `ImageData`, `JointState`, `ArmCoords`, `ArmCoordLimits`). All `rclcpp` and ROS 2 message headers are isolated inside `Ros2Transport` via PIMPL and linked `PRIVATE` into `librobot_sdk.so`.
 - **Dual ROS 2 Compatibility:** Compiles cleanly on both **ROS 2 Jazzy** (Ubuntu 24.04 + Gazebo Harmonic) and **ROS 2 Foxy** (Ubuntu 20.04 on the physical AgileX LIMO `agx`).
 - **Two Control Modes:**
   - **Mode A (Direct Velocity):** Immediate, safety-clamped `robot->setVelocity(Twist)` with no artificial SDK watchdog.
   - **Mode B (Closed-Loop Goals & Waypoints):** `MotionController` running a 20 Hz closed-loop controller (`moveDistance`, `turnAngle`, `goTo`, `followWaypoints`) in both **blocking** and **non-blocking `*Async`** (`std::future<MotionResult>`) forms, backed by interchangeable `IMotionStrategy` implementations (`DiffDriveStrategy`, `AckermannStrategy`, `Holonomic3DStrategy`).
 - **Guaranteed Safe Stop on `Ctrl+C` and Exit:** `Ros2Transport` disables `rclcpp`'s default signal handler so `SIGINT`/`SIGTERM` cancels active motion loops and flushes zero velocity/thruster commands while DDS is still live; RAII destructors guarantee the same on normal exit.
-- **Composable Modules:** Attach `LidarModule`, `ImuModule`, `CameraModule`, `JointStateModule`, `ArmModule`, or custom `SensorModule<T>` subclasses dynamically to any `IRobot`.
+- **Composable Modules:** Attach `LidarModule`, `ImuModule`, `CameraModule`, `JointStateModule`, `ArmModule` (defaulting to `ArmCommandMode::Service` with Cartesian `setCoords`/`getCoords` and joint-space `setJointPositionsDeg`/`getJointPositionsDeg`), or custom `SensorModule<T>` subclasses dynamically to any `IRobot`.
 - **Offline Unit Testing:** `MockTransport` enables deterministic in-memory unit testing via `CTest` with no live ROS 2 graph or Gazebo instance.
 - **Extensible Outside the Repo:** Configure `GenericRobot`, subclass `IRobot` + register in `RobotFactory`, subclass `SensorModule<T>`, or opt into `<robot_sdk/ros2_native.hpp>` (`robot_sdk::ros2_native`) for custom ROS 2 messages.
 
@@ -75,6 +75,14 @@ int main() {
 
     auto future = ctrl.goToAsync(robot_sdk::Pose3D::from2D(1.0, 1.0, 0.0), params);
     std::cout << "Async goTo: " << robot_sdk::toString(future.get()) << "\n";
+    // Optional myCobot 280 M5 arm in ArmCommandMode::Service (default)
+    // cfg.enable_arm = true;
+    // auto limo_with_arm = robot_sdk::RobotFactory::createLimo(transport, cfg);
+    // if (auto coords = limo_with_arm->arm()->getCoords()) {
+    //     coords->x += 20.0;
+    //     limo_with_arm->arm()->setCoords(*coords, 25, robot_sdk::ArmMoveMode::Linear);
+    // }
+
     return 0; // RAII stops the robot and shuts down ROS 2 cleanly
 }
 ```
@@ -123,8 +131,8 @@ All examples are built into `build/` when `BUILD_EXAMPLES=ON` (enabled by defaul
 | `velocity_demo` | `examples/velocity_demo.cpp` | Mode A direct velocity control (LIMO default, `--sim`, `--strafe`, `--bluerov2`) and safe stop. |
 | `waypoint_demo` | `examples/waypoint_demo.cpp` | Mode B closed-loop navigation (`moveDistance`, `turnAngle`, `goTo`, `followWaypoints`, live 0.5 s odometry, `--sim`, `--strafe`, `--bluerov2`) with automatic `/limo_status` detection. |
 | `teleop_demo` | `examples/teleop_demo.cpp` | Interactive keyboard teleoperation with live odometry/sensor readout (LIMO default, `--sim`, `--bluerov2`, `--strafe`, `--fr`). |
-| `arm_demo` | `examples/arm_demo.cpp` | Gentle myCobot 280 M5 scripted sequence (Joint 2 safety-locked at `0°`, smooth interpolation, gripper cycle; physical `agx` default or `--sim`). |
-| `arm_teleop_demo` | `examples/arm_teleop_demo.cpp` | Interactive myCobot 280 M5 & gripper keyboard teleoperation (`--fr` AZERTY, `--sim`, `--lock-j2`), holding position on exit. |
+| `arm_demo` | `examples/arm_demo.cpp` | Gentle myCobot 280 M5 sequence: `ArmCommandMode::Service` Cartesian coords default (`--coords`), optional `--joints` (Joint 2 locked at `0°`), `--sim`, or `--slider`, plus gripper cycle. |
+| `arm_teleop_demo` | `examples/arm_teleop_demo.cpp` | Interactive myCobot 280 M5 & gripper teleop: Cartesian coords default with live `m` toggle (`Coords <-> Joints`), `--joints`, `--fr` AZERTY, `--sim`, `--slider`, `--lock-j2`. |
 | `external_extension_demo` | `examples/external_extension_demo.cpp` | Demonstrates custom `IRobot`, `RobotFactory::registerRobot`, and custom `SensorModule<T>` extension patterns. |
 
 ---

@@ -15,14 +15,14 @@ The `robot_sdk` library evolves the single-file prototype in `Cpp/robot_demo.cpp
 | Requirement | Architectural Solution |
 | :--- | :--- |
 | **Zero ROS 2 header leakage** into external/professor C++ code | **PIMPL** inside `Ros2Transport` + pure C++17 domain types in `<robot_sdk/types.hpp>` |
-| **Dual ROS 2 Foxy & Jazzy compatibility** | Standard C++17 only; SFINAE-guarded `rclcpp::InitOptions` signal flags and CMake `robot_sdk_link_ros2_pkg` helper; optional `limo_msgs` auto-detection (`ROBOT_SDK_HAS_LIMO_MSGS`) |
+| **Dual ROS 2 Foxy & Jazzy compatibility** | Standard C++17 only; SFINAE-guarded `rclcpp::InitOptions` signal flags and CMake `robot_sdk_link_ros2_pkg` helper; optional `limo_msgs` (`ROBOT_SDK_HAS_LIMO_MSGS`) and `mycobot_interfaces` (`ROBOT_SDK_HAS_MYCOBOT_INTERFACES`) auto-detection |
 | **Two control modes** (direct velocity + closed-loop goals/waypoints) | **Mode A**: direct `robot->setVelocity(Twist)` (no watchdog); **Mode B**: `MotionController` with blocking and `*Async` (`std::future<MotionResult>`) execution |
 | **Guaranteed safe stop on exit and `Ctrl+C`** | RAII `~IRobot()` calls `stop()`; `Ros2Transport` intercepts `SIGINT`/`SIGTERM` before DDS teardown using `stop_dispatch_mutex_` + `watcher_cv_`, cancels active motion loops, and flushes zero commands 3× before `rclcpp::shutdown()` |
-| **Physical myCobot 280 M5 & Gazebo arm parity** | `ArmModule` supports `ArmCommandMode::JointState` (default: 7-element `[j1..j6, gripper]` on `/joint_states` for `mycobot_280 slider_control_adaptive_gripper` with `pymycobot 4.0.4`) and `ArmCommandMode::PerJointScalar` (Gazebo `limo_ppe`), holding position on exit/`Ctrl+C` |
+| **Physical myCobot 280 M5 & Gazebo arm parity** | `ArmModule` defaults to `ArmCommandMode::Service` (`listen_real_service`: `/set_coords`, `/get_coords`, `/set_angles`, `/get_angles`, `/set_gripper` via `ROBOT_SDK_HAS_MYCOBOT_INTERFACES`), also supports `ArmCommandMode::JointState` (legacy `slider_control_adaptive_gripper`) and `ArmCommandMode::PerJointScalar` (Gazebo `limo_ppe`), holding position on exit/`Ctrl+C` |
 | **Automatic LIMO steering mode detection** | Optional `find_package(limo_msgs QUIET)` enables `subscribeLimoMotionMode` on `/limo_status` (`0=DiffDrive`, `1=Ackermann`, `2=Holonomic3D` Mecanum), paired with `MotionController::syncStrategyIfNeeded()` |
 | **Testability without a live ROS 2 graph** | **Hexagonal Architecture** with `ITransport` port and in-memory `MockTransport` adapter for deterministic `CTest` unit tests |
 | **Extensibility from outside the repository** | Inherit `IRobot` (or configure `GenericRobot`), inherit `SensorModule<T>`, register in `RobotFactory`, or use the optional `<robot_sdk/ros2_native.hpp>` escape hatch for custom ROS 2 message types |
-| **Sensible defaults for physical hardware** | `LimoConfig::odom_topic` defaults to `"/wheel/odom"` and `arm_command_mode` defaults to `ArmCommandMode::JointState` (physical `agx` default); pass `--sim` in demos or set `odom_topic = "/odom"` + `ArmConfig::fromPrefix("/arm/joint")` for Gazebo `limo_ppe` |
+| **Sensible defaults for physical hardware** | `LimoConfig::odom_topic` defaults to `"/wheel/odom"` and `arm_command_mode` defaults to `ArmCommandMode::Service` (physical `agx` `listen_real_service`); pass `--sim` in demos or set `odom_topic = "/odom"` + `ArmConfig::fromPrefix("/arm/joint")` for Gazebo `limo_ppe` |
 
 ### Why PIMPL + Hexagonal Architecture?
 
@@ -35,7 +35,7 @@ The `robot_sdk` library evolves the single-file prototype in `Cpp/robot_demo.cpp
 
 `robot_sdk` is organized into **4 flat, unidirectional layers** following Hexagonal Architecture:
 
-1. **Layer 1 — Pure C++17 Domain Types (`types.hpp`)**: Plain data structures (`Vec3`, `Quaternion`, `Pose3D`, `Twist`, `Odometry`, `LaserScan`, `ImuData`, `ImageData`, `JointState`, `MotionParams`, `MotionResult`, `KinematicsType`) with zero external dependencies.
+1. **Layer 1 — Pure C++17 Domain Types (`types.hpp`)**: Plain data structures (`Vec3`, `Quaternion`, `Pose3D`, `Twist`, `Odometry`, `LaserScan`, `ImuData`, `ImageData`, `JointState`, `ArmMoveMode`, `ArmCoords`, `ArmCoordLimits`, `MotionParams`, `MotionResult`, `KinematicsType`) with zero external dependencies.
 2. **Layer 2 — Transport Layer (`transport.hpp`)**: The `ITransport` port (including `publishJointState` and `subscribeLimoMotionMode`) plus two adapters: `Ros2Transport` (PIMPL + Facade + RAII wrapping `rclcpp` and synchronized `SIGINT`/`SIGTERM` teardown) and `MockTransport` (in-memory test double).
 3. **Layer 3 — Robot & Composable Module Layer (`robot.hpp`, `modules.hpp`, `robot_factory.hpp`)**: `IRobot` base class (`LimoRobot`, `BlueRov2Robot`, `GenericRobot`), `RobotFactory`, and composable `IModule` / `SensorModule<T>` attachments (`LidarModule`, `ImuModule`, `CameraModule`, `JointStateModule`, `ArmModule`).
 4. **Layer 4 — Motion Control Layer (`motion_controller.hpp`)**: Closed-loop goal and waypoint execution (`MotionController` with `syncStrategyIfNeeded()` and `executeAckermannDistanceLoop()`) delegating kinematic velocity computation to interchangeable `IMotionStrategy` implementations (`DiffDriveStrategy`, `AckermannStrategy`, `Holonomic3DStrategy`).
@@ -177,13 +177,17 @@ classDiagram
     class CameraModule
     class JointStateModule
     class ArmModule {
+        +setCoords(coords, speed, mode) bool
+        +getCoords() optional~ArmCoords~
         +setJointPositions(rad)
         +setJointPositionsDeg(deg)
         +setJointPositionDeg(idx, deg)
+        +getJointPositionsDeg() optional~array~
         +goHome()
         +setGripper(rad)
         +openGripper()
         +closeGripper()
+        +setCoordLimits(ArmCoordLimits)
         +setJointLimitsDeg(min, max)
         +setJointLimitDeg(idx, min, max)
         +getJointStates() optional~JointState~
@@ -391,6 +395,24 @@ struct MotionParams {
     bool match_final_yaw = true;
 };
 
+enum class ArmMoveMode { Angular = 0, Linear = 1 };
+
+struct ArmCoords {
+    double x = 0.0, y = 0.0, z = 0.0;     // mm in myCobot base frame
+    double rx = 0.0, ry = 0.0, rz = 0.0;  // deg (intrinsic ZYX Euler)
+};
+
+struct ArmCoordLimits {
+    double x_min = -280.0, x_max = 280.0;
+    double y_min = -280.0, y_max = 280.0;
+    double z_min = -15.0,  z_max = 415.0;
+    double rx_min = -180.0, rx_max = 180.0;
+    double ry_min = -180.0, ry_max = 180.0;
+    double rz_min = -180.0, rz_max = 180.0;
+    ArmCoords clamp(const ArmCoords& c) const;
+    bool isWithin(const ArmCoords& c) const;
+};
+
 } // namespace robot_sdk
 ```
 
@@ -527,7 +549,7 @@ public:
 #### Transport Additions for Physical Hardware
 
 * **`publishJointState` (`ITransport`, `Ros2Transport`, `MockTransport`)**: Publishes `sensor_msgs/msg/JointState` stamped with `node_->now()` via a lazily cached `joint_state_pubs_` map in `Ros2Transport::Impl` and records chronological `joint_state_history_` in `MockTransport`.
-* **Optional `limo_msgs` Auto-Detection (`ROBOT_SDK_HAS_LIMO_MSGS`)**: `CMakeLists.txt` runs `find_package(limo_msgs QUIET)` and links `limo_msgs` `PRIVATE` with `ROBOT_SDK_HAS_LIMO_MSGS=1` when available (such as when `~/limo_ros2_ws/install/setup.bash` is sourced on `agx`), or `ROBOT_SDK_HAS_LIMO_MSGS=0` otherwise (e.g., on Jazzy simulation PCs without `limo_msgs`).
+* **Optional `limo_msgs` & `mycobot_interfaces` Auto-Detection (`ROBOT_SDK_HAS_LIMO_MSGS`, `ROBOT_SDK_HAS_MYCOBOT_INTERFACES`)**: `CMakeLists.txt` runs `find_package(limo_msgs QUIET)` and `find_package(mycobot_interfaces QUIET)`. When `~/limo_ros2_ws/install/setup.bash` is sourced on `agx`, both are linked `PRIVATE` with `ROBOT_SDK_HAS_LIMO_MSGS=1` and `ROBOT_SDK_HAS_MYCOBOT_INTERFACES=1` (enabling `SetCoords`, `GetCoords`, `SetAngles`, `GetAngles`, and `GripperStatus` service clients in `Ros2Transport`); otherwise they compile cleanly as `0` on simulation PCs without those packages.
 * **`subscribeLimoMotionMode` on `/limo_status`**: When `ROBOT_SDK_HAS_LIMO_MSGS == 1`, `Ros2Transport` subscribes to `limo_msgs/msg/LimoStatus` and maps `msg->motion_mode`:
   * `0` $\rightarrow$ `KinematicsType::DiffDrive` (`MODE_FOUR_DIFF`)
   * `1` $\rightarrow$ `KinematicsType::Ackermann` (`MODE_ACKERMANN`)
@@ -583,12 +605,22 @@ class CameraModule : public SensorModule<ImageData> { /* default topic: "/camera
 class JointStateModule : public SensorModule<JointState> { /* default topic: "/joint_states" */ };
 
 enum class ArmCommandMode {
-    JointState,     // Physical myCobot 280 M5: 7-element JointState on joint_cmd_topic
+    Service,        // Physical myCobot 280 M5 (listen_real_service): /set_coords, /get_coords, /set_angles, /get_angles, /set_gripper
+    JointState,     // Physical myCobot 280 M5 (slider_control_adaptive_gripper): 7-element JointState on joint_cmd_topic
     PerJointScalar  // Gazebo limo_ppe: individual std_msgs/Float64 per joint & gripper
 };
 
 struct ArmConfig {
-    ArmCommandMode command_mode = ArmCommandMode::JointState;
+    ArmCommandMode command_mode = ArmCommandMode::Service;
+    std::string set_coords_service = "/set_coords";
+    std::string get_coords_service = "/get_coords";
+    std::string set_angles_service = "/set_angles";
+    std::string get_angles_service = "/get_angles";
+    std::string set_gripper_service = "/set_gripper";
+    int default_speed = 30;
+    ArmMoveMode default_move_mode = ArmMoveMode::Linear;
+    double service_timeout_sec = 2.0;
+    ArmCoordLimits coord_limits;
     std::string joint_cmd_topic = "/joint_states";
     std::array<std::string, 7> joint_names = {
         "joint2_to_joint1", "joint3_to_joint2", "joint4_to_joint3",
@@ -650,6 +682,14 @@ public:
                            const std::array<double, 6>& max_deg);
     void setJointLimitDeg(std::size_t joint_index, double min_deg, double max_deg);
 
+    bool setCoords(const ArmCoords& coords, int speed = -1,
+                   std::optional<ArmMoveMode> mode = std::nullopt);
+    std::optional<ArmCoords> getCoords() const;
+    std::optional<std::array<double, 6>> getJointPositionsDeg() const;
+    void setCoordLimits(const ArmCoordLimits& limits);
+    ArmCoordLimits coordLimits() const;
+    ArmCommandMode commandMode() const;
+
     std::array<double, 6> targetJointPositions() const;
     std::array<double, 6> targetJointPositionsDeg() const;
     double targetGripperPosition() const;
@@ -662,12 +702,11 @@ public:
 
 #### Physical myCobot 280 M5 Arm Design Notes
 
-* **Dual Command Modes (`ArmCommandMode::JointState` vs. `PerJointScalar`):**
-  * **`ArmCommandMode::JointState` (default):** Publishes a complete 7-element `JointState` (`[j1..j6, gripper]`) with names `["joint2_to_joint1", "joint3_to_joint2", "joint4_to_joint3", "joint5_to_joint4", "joint6_to_joint5", "joint6output_to_joint6", "gripper_controller"]` on `/joint_states`, matching `mycobot_280 slider_control_adaptive_gripper` on `agx` (with `pymycobot 4.0.4`).
+* **Three Command Modes (`ArmCommandMode::Service`, `JointState`, `PerJointScalar`):**
+  * **`ArmCommandMode::Service` (default):** Calls ROS 2 services (`/set_coords`, `/get_coords`, `/set_angles`, `/get_angles`, `/set_gripper`) exposed by `mycobot_280 listen_real_service` (`limo_all.launch.py` with `arm_mode:=service`, default) via `ROBOT_SDK_HAS_MYCOBOT_INTERFACES`. Enables Cartesian end-effector control (`setCoords`/`getCoords`) clamped by `ArmCoordLimits`, plus live joint feedback (`getJointPositionsDeg`).
+  * **`ArmCommandMode::JointState` (legacy `--slider`):** Publishes a complete 7-element `JointState` (`[j1..j6, gripper]`) with names `["joint2_to_joint1", "joint3_to_joint2", "joint4_to_joint3", "joint5_to_joint4", "joint6_to_joint5", "joint6output_to_joint6", "gripper_controller"]` on `/joint_states`, matching `mycobot_280 slider_control_adaptive_gripper` (`arm_mode:=slider`).
   * **`ArmCommandMode::PerJointScalar` (Gazebo `--sim`):** Configured via `ArmConfig::fromPrefix("/arm/joint")` (or `LimoConfig::arm_command_mode = ArmCommandMode::PerJointScalar`), publishing individual `std_msgs/msg/Float64` commands to `/arm/joint1..6/cmd_pos` and `/arm/gripper/cmd_pos`.
-* **Stateful Target Tracking:** `ArmModule` tracks both `target_joints_rad_` and `target_gripper_rad_` under `mutex_`. Calling `setJointPositions*()` or `goHome()` preserves the current `target_gripper_rad_` in the 7-element message; calling `setGripper()`, `openGripper()`, or `closeGripper()` preserves all 6 `target_joints_rad_`.
-* **Safety Limits & Pose Holding:** Default joint bounds match the myCobot 280 M5 physical limits ($\pm 165^\circ$ for J1–J5, $\pm 175^\circ$ for J6) and can be tightened at runtime via `setJointLimits()`, `setJointLimitsDeg()`, or `setJointLimitDeg()` (e.g., `arm->setJointLimitDeg(1, 0.0, 0.0)` to lock Joint 2 upright and prevent chassis collisions). Neither `detach()` nor `~ArmModule()` publishes any motion command, so the arm **holds its current position on normal exit and `Ctrl+C`**.
-* **Joint Commands Only (Cartesian `send_coords` Limitation):** The upstream `mycobot_280 slider_control_adaptive_gripper` ROS 2 node on `agx` exposes joint-space control on `/joint_states` only and does **not** expose Cartesian `send_coords` over ROS 2 yet; `ArmModule` therefore operates purely in joint space.
+* **Stateful Target Tracking & Workspace Limits:** `ArmModule` tracks both `target_joints_rad_` and `target_gripper_rad_` under `mutex_`, clamps Cartesian targets to `ArmCoordLimits` (`x/y in [-280, 280] mm`, `z in [-15, 415] mm`, `rx/ry/rz in [-180, 180] deg`), and clamps joint targets to myCobot 280 M5 physical limits ($\pm 165^\circ$ for J1–J5, $\pm 175^\circ$ for J6, tighten via `setJointLimitDeg()`). Neither `detach()` nor `~ArmModule()` publishes any motion command, so the arm **holds its current position on normal exit and `Ctrl+C`**.
 
 ### 4.5 Robot Layer (`include/robot_sdk/robot.hpp`)
 
@@ -729,7 +768,7 @@ struct LimoConfig {
     std::string imu_topic = "/imu";
     std::string camera_topic = "";
     bool enable_arm = false;
-    ArmCommandMode arm_command_mode = ArmCommandMode::JointState;
+    ArmCommandMode arm_command_mode = ArmCommandMode::Service;
     std::string arm_joint_cmd_topic = "/joint_states";
     std::string arm_joint_prefix = "/arm/joint";
     std::string arm_gripper_topic = "/arm/gripper/cmd_pos";
@@ -1052,7 +1091,7 @@ If the program exits normally (without `Ctrl+C`), RAII guarantees the same safet
 | Aspect | Physical LIMO (`agx`, ROS 2 Foxy — **SDK Default**) | Gazebo LIMO (`limo_ppe`, ROS 2 Jazzy — **`--sim`**) | ROS 2 Message Type | SDK Component |
 | :--- | :--- | :--- | :--- | :--- |
 | **ROS 2 Distro & OS** | ROS 2 Foxy (Ubuntu 20.04 on Jetson Nano `agx`) | ROS 2 Jazzy (Ubuntu 24.04 + Gazebo Harmonic) | — | CMake `robot_sdk_link_ros2_pkg` |
-| **Launch Stack** | `ros2 launch limo_base limo_all.launch.py` (`use_mcnamu`, `camera`, `arm`, `port:=/dev/ttyACM0`, `baud:=115200`, `unity:=false`, `unity_port:=5000`) | `ros2 launch limo_ppe sim.launch.py` | — | External bringup |
+| **Launch Stack** | `ros2 launch limo_base limo_all.launch.py` (`use_mcnamu`, `camera`, `arm`, `arm_mode:=service\|slider`, `port:=/dev/ttyACM0`, `baud:=115200`, `unity:=false`, `unity_port:=5000`) | `ros2 launch limo_ppe sim.launch.py` | — | External bringup |
 | **Base Velocity** | `/cmd_vel` (~10 Hz driver watchdog) | `/cmd_vel` | `geometry_msgs/msg/Twist` | `LimoRobot::setVelocity` |
 | **Odometry Topic** | **`/wheel/odom`** *(SDK default)* | **`/odom`** *(via `--sim` or `LimoConfig::odom_topic`)* | `nav_msgs/msg/Odometry` | `LimoRobot::getOdometry` |
 | **Steering Auto-Detect** | `/limo_status` (`ROBOT_SDK_HAS_LIMO_MSGS=1` maps `0/1/2` automatically) | *(no `/limo_status`; uses `KinematicsType::DiffDrive`)* | `limo_msgs/msg/LimoStatus` | `Ros2Transport::subscribeLimoMotionMode` |
@@ -1060,7 +1099,7 @@ If the program exits normally (without `Ctrl+C`), RAII guarantees the same safet
 | **IMU** | `/imu` | *(not present in `limo_ppe`)* | `sensor_msgs/msg/Imu` | `ImuModule` |
 | **RGB / Depth Camera** | `/camera/color/image_raw` (`rgb8`), `/camera/depth/image_raw` (`16UC1`) | *(not present in `limo_ppe`)* | `sensor_msgs/msg/Image` | `CameraModule` |
 | **Joint States Feedback** | `/joint_states` (`mycobot_280` + `pymycobot 4.0.4`) | `/joint_states` (4 wheels + 6 arm + 6 gripper) | `sensor_msgs/msg/JointState` | `ArmModule` / `JointStateModule` |
-| **Arm Command Mode** | **`ArmCommandMode::JointState`** *(SDK default)* — 7-element `[j1..j6, gripper]` on `/joint_states` (`slider_control_adaptive_gripper`); **Cartesian `send_coords` not yet exposed** | **`ArmCommandMode::PerJointScalar`** *(via `--sim` or `ArmConfig::fromPrefix("/arm/joint")`)* — `/arm/joint1..6/cmd_pos` + `/arm/gripper/cmd_pos` | `sensor_msgs/msg/JointState` *(agx)* / `std_msgs/msg/Float64` *(sim)* | `ArmModule` (`ITransport::publishJointState` / `publishScalar`) |
+| **Arm Command Mode** | **`ArmCommandMode::Service`** *(SDK default)* — `listen_real_service` (`arm_mode:=service`): `/set_coords`, `/get_coords`, `/set_angles`, `/get_angles`, `/set_gripper`; legacy `ArmCommandMode::JointState` (`arm_mode:=slider`, `slider_control_adaptive_gripper`) | **`ArmCommandMode::PerJointScalar`** *(via `--sim` or `ArmConfig::fromPrefix("/arm/joint")`)* — `/arm/joint1..6/cmd_pos` + `/arm/gripper/cmd_pos` | `mycobot_interfaces/srv/*` *(agx)* / `sensor_msgs/msg/JointState` / `std_msgs/msg/Float64` *(sim)* | `ArmModule` (`setCoords`/`getCoords`, `ITransport::callArm*` / `publishJointState` / `publishScalar`) |
 
 #### Physical LIMO Steering Modes (`/limo_status.motion_mode`)
 
@@ -1119,7 +1158,7 @@ Combined 6-DOF mixing equations used in `BlueRov2Robot::setVelocity(cmd)`:
 int main() {
     auto transport = std::make_shared<robot_sdk::Ros2Transport>();
 
-    // Configure LIMO (default: "/wheel/odom" + ArmCommandMode::JointState for agx)
+    // Configure LIMO (default: "/wheel/odom" + ArmCommandMode::Service for agx)
     // For Gazebo limo_ppe, set odom_topic = "/odom" and ArmCommandMode::PerJointScalar
     robot_sdk::LimoConfig cfg;
     cfg.enable_arm = true;
@@ -1319,8 +1358,8 @@ All 6 example executables are built into `build/` when `BUILD_EXAMPLES=ON` (defa
 | **`velocity_demo`** | `[--bluerov2] [--sim] [--strafe]` | Mode A 10 Hz velocity streaming + live odom/LiDAR/sonar distance feedback and clean `Ctrl+C` stop. `--strafe` requires Mecanum / `Holonomic3D` mode. |
 | **`waypoint_demo`** | `[--bluerov2] [--sim] [--strafe]` | Mode B closed-loop sequence (`moveDistance`, `turnAngle`, `goTo`, `followWaypoints`, `*Async` + `isBusy()`), with a **0.5 s live odometry printer** (`OdomPrinter`) and `--strafe` Mecanum option. |
 | **`teleop_demo`** | `[--bluerov2] [--sim] [--strafe] [--fr]` | Interactive raw-terminal `select()` keyboard teleop (QWERTY default or `--fr` AZERTY) with live odom/LiDAR/sonar status and `--strafe` check. |
-| **`arm_demo`** | `[--sim]` | Gentle myCobot 280 M5 scripted sequence: **Joint 2 safety-locked at `0°`**, smooth 6-step interpolated moves (`goHome()` $\leftrightarrow$ `{20, 0, -20, 15, 0, 20}°`), and adaptive gripper open/close/open cycle. |
-| **`arm_teleop_demo`** | `[--fr] [--sim] [--lock-j2]` | Interactive myCobot 280 M5 & gripper keyboard teleop matching `mycobot_280` `teleop_keyboard.py` (QWERTY or `--fr` AZERTY, `--lock-j2` safety lock, step `1..20°`, upright/saved poses `1`/`2`/`3`), holding position on exit/`Ctrl+C`. |
+| **`arm_demo`** | `[--coords] [--joints] [--sim] [--slider]` | Gentle myCobot 280 M5 scripted sequence: `ArmCommandMode::Service` Cartesian coords default (`goHome()`, `getCoords()`, `+20 mm X` / `-20 mm Z` Linear moves, gripper cycle, `goHome()`), or `--joints` (Joint 2 locked at `0°`), `--sim`, `--slider`. |
+| **`arm_teleop_demo`** | `[--joints] [--fr] [--sim] [--slider] [--lock-j2]` | Interactive myCobot 280 M5 & gripper keyboard teleop: starts in Cartesian Coords (`Service` mode) with live `m` toggle (`Coords <-> Joints`), QWERTY or `--fr` AZERTY, `--joints`, `--sim`, `--slider`, `--lock-j2`, holding position on exit/`Ctrl+C`. |
 | **`external_extension_demo`** | *(none)* | Standalone `MockTransport` demonstration of external `AltitudeModule : SensorModule<double>`, `CustomDroneRobot : IRobot`, `RobotFactory::registerRobot(...)`, and `MotionController` with zero ROS 2 runtime. |
 
 ### 8.3 Building & Installing `librobot_sdk.so`
