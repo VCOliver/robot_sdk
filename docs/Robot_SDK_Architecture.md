@@ -767,7 +767,7 @@ struct LimoConfig {
     std::string scan_topic = "/scan";
     std::string imu_topic = "/imu";
     std::string camera_topic = "";
-    bool enable_arm = false;
+    bool enable_arm = true;
     ArmCommandMode arm_command_mode = ArmCommandMode::Service;
     std::string arm_joint_cmd_topic = "/joint_states";
     std::string arm_joint_prefix = "/arm/joint";
@@ -1158,10 +1158,9 @@ Combined 6-DOF mixing equations used in `BlueRov2Robot::setVelocity(cmd)`:
 int main() {
     auto transport = std::make_shared<robot_sdk::Ros2Transport>();
 
-    // Configure LIMO (default: "/wheel/odom" + ArmCommandMode::Service for agx)
+    // Configure LIMO (default: "/wheel/odom" + ArmModule in ArmCommandMode::Service for agx)
     // For Gazebo limo_ppe, set odom_topic = "/odom" and ArmCommandMode::PerJointScalar
     robot_sdk::LimoConfig cfg;
-    cfg.enable_arm = true;
     robot_sdk::LimoRobot limo(transport, cfg);
 
     if (auto* lidar = limo.lidar()) {
