@@ -39,7 +39,7 @@ struct LimoConfig {
     std::string scan_topic = "/scan";                  /**< 2D LiDAR scan topic (empty disables LidarModule). */
     std::string imu_topic = "/imu";                    /**< IMU topic (empty disables ImuModule). */
     std::string camera_topic = "";                     /**< Camera topic (empty disables CameraModule). */
-    bool enable_arm = false;                           /**< Attach ArmModule when true. */
+    bool enable_arm = true;                            /**< Attach ArmModule by default (set false to disable). */
     ArmCommandMode arm_command_mode = ArmCommandMode::Service; /**< Arm command mode (Service for physical listen_real_service, JointState for slider_control, PerJointScalar for Gazebo). */
     std::string arm_joint_cmd_topic = "/joint_states"; /**< Arm JointState command topic (used in ArmCommandMode::JointState). */
     std::string arm_joint_prefix = "/arm/joint";       /**< Arm joint command prefix in PerJointScalar mode ("<prefix>1..6/cmd_pos"). */

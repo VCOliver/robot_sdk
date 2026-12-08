@@ -233,7 +233,6 @@ int main(int argc, char** argv) {
     auto transport = std::make_shared<robot_sdk::Ros2Transport>("robot_sdk_arm_teleop_demo");
 
     robot_sdk::LimoConfig cfg;
-    cfg.enable_arm = true;
     if (use_sim) {
         cfg.arm_command_mode = robot_sdk::ArmCommandMode::PerJointScalar;
         cfg.odom_topic = "/odom";
