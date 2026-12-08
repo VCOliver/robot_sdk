@@ -509,8 +509,12 @@ void testArmModuleServiceModeAndCoordLimits() {
 
         arm.attach(transport);
 
-        // Valid Cartesian command
-        CHECK(arm.setCoords({150.0, -40.0, 210.0, 175.0, -5.0, -90.0}));
+        // Valid Cartesian command (inside both box bounds and 300 mm spherical reach)
+        const robot_sdk::ArmCoords valid_pose{150.0, -40.0, 210.0, 175.0, -5.0, -90.0};
+        CHECK(arm.isCoordsReachable(valid_pose));
+        CHECK(!arm.validateCoords(valid_pose).has_value());
+        CHECK(arm.setCoords(valid_pose));
+        CHECK(arm.lastError().empty());
         auto last_c = transport.lastArmCoords("/set_coords");
         CHECK(last_c.has_value());
         CHECK_NEAR(last_c->x, 150.0, 1e-9);
@@ -520,16 +524,25 @@ void testArmModuleServiceModeAndCoordLimits() {
         CHECK_NEAR(last_c->ry, -5.0, 1e-9);
         CHECK_NEAR(last_c->rz, -90.0, 1e-9);
 
-        // Out-of-bounds Cartesian coordinates are clamped to default ArmCoordLimits
-        CHECK(arm.setCoords({500.0, -500.0, -100.0, 250.0, -250.0, 300.0}, 45, robot_sdk::ArmMoveMode::Angular));
-        last_c = transport.lastArmCoords("/set_coords");
-        CHECK(last_c.has_value());
-        CHECK_NEAR(last_c->x, 280.0, 1e-9);
-        CHECK_NEAR(last_c->y, -280.0, 1e-9);
-        CHECK_NEAR(last_c->z, -15.0, 1e-9);
-        CHECK_NEAR(last_c->rx, 180.0, 1e-9);
-        CHECK_NEAR(last_c->ry, -180.0, 1e-9);
-        CHECK_NEAR(last_c->rz, 180.0, 1e-9);
+        // Out-of-box Cartesian coordinates are rejected without sending to transport
+        const std::size_t before_oob = transport.armCoordsHistory("/set_coords").size();
+        const robot_sdk::ArmCoords oob_pose{500.0, -500.0, -100.0, 250.0, -250.0, 300.0};
+        CHECK(!arm.isCoordsReachable(oob_pose));
+        CHECK(arm.validateCoords(oob_pose).has_value());
+        CHECK(!arm.setCoords(oob_pose, 45, robot_sdk::ArmMoveMode::Angular));
+        CHECK(!arm.lastError().empty());
+        CHECK(transport.armCoordsHistory("/set_coords").size() == before_oob);
+
+        // Inside box bounds, but beyond spherical reach from shoulder (0, 0, 131.56):
+        // dist = sqrt(250^2 + 250^2 + (400 - 131.56)^2) ~ 444 mm > 300 mm
+        const robot_sdk::ArmCoords corner_pose{250.0, 250.0, 400.0, 0.0, 0.0, 0.0};
+        CHECK(arm.coordLimits().isWithin(corner_pose));
+        CHECK(!arm.coordLimits().isReachable(corner_pose));
+        CHECK(!arm.isCoordsReachable(corner_pose));
+        CHECK(arm.validateCoords(corner_pose).has_value());
+        CHECK(!arm.setCoords(corner_pose));
+        CHECK(arm.lastError().find("spherical reach") != std::string::npos);
+        CHECK(transport.armCoordsHistory("/set_coords").size() == before_oob);
 
         // Custom runtime ArmCoordLimits
         robot_sdk::ArmCoordLimits custom_limits;
@@ -541,14 +554,20 @@ void testArmModuleServiceModeAndCoordLimits() {
         CHECK_NEAR(arm.coordLimits().x_max, 100.0, 1e-9);
         CHECK_NEAR(arm.coordLimits().z_min, 50.0, 1e-9);
 
-        CHECK(arm.setCoords({220.0, 0.0, 400.0, 0.0, 0.0, 0.0}));
+        CHECK(!arm.setCoords({220.0, 0.0, 200.0, 0.0, 0.0, 0.0}));
+        CHECK(arm.lastError().find("x=") != std::string::npos);
+        CHECK(transport.armCoordsHistory("/set_coords").size() == before_oob);
+
+        CHECK(arm.setCoords({80.0, 0.0, 220.0, 0.0, 0.0, 0.0}));
+        CHECK(arm.lastError().empty());
         last_c = transport.lastArmCoords("/set_coords");
-        CHECK_NEAR(last_c->x, 100.0, 1e-9);
-        CHECK_NEAR(last_c->z, 300.0, 1e-9);
+        CHECK_NEAR(last_c->x, 80.0, 1e-9);
+        CHECK_NEAR(last_c->z, 220.0, 1e-9);
 
         // Non-finite coords are rejected without calling transport
         const std::size_t before_nan = transport.armCoordsHistory("/set_coords").size();
         CHECK(!arm.setCoords({10.0, std::numeric_limits<double>::infinity(), 100.0, 0.0, 0.0, 0.0}));
+        CHECK(!arm.lastError().empty());
         CHECK(transport.armCoordsHistory("/set_coords").size() == before_nan);
 
         // getCoords returns std::nullopt until mock coords are configured

@@ -400,11 +400,12 @@ int main(int argc, char** argv) {
                     std::cout << "No saved coord pose yet — press '3' first to save current coords.\n";
                     updated = false;
                 } else {
-                    const auto clamped = arm->coordLimits().clamp(*saved_coords);
-                    if (arm->setCoords(clamped, kTeleopSpeed, robot_sdk::ArmMoveMode::Linear)) {
-                        cur_coords = clamped;
+                    if (arm->setCoords(*saved_coords, kTeleopSpeed, robot_sdk::ArmMoveMode::Linear)) {
+                        cur_coords = *saved_coords;
                     } else {
-                        std::cerr << "Warning: setCoords(saved pose) failed.\n";
+                        std::cerr << "Warning: setCoords(saved pose) failed: "
+                                  << arm->lastError() << "\n";
+                        updated = false;
                     }
                 }
             } else {
@@ -483,11 +484,12 @@ int main(int argc, char** argv) {
                     target.rx += delta.rx;
                     target.ry += delta.ry;
                     target.rz += delta.rz;
-                    const auto clamped = arm->coordLimits().clamp(target);
-                    if (arm->setCoords(clamped, kTeleopSpeed, robot_sdk::ArmMoveMode::Linear)) {
-                        cur_coords = clamped;
+                    if (arm->setCoords(target, kTeleopSpeed, robot_sdk::ArmMoveMode::Linear)) {
+                        cur_coords = target;
                     } else {
-                        std::cerr << "Warning: setCoords failed (out of reach or service unavailable).\n";
+                        std::cerr << "Warning: setCoords failed: "
+                                  << arm->lastError() << "\n";
+                        updated = false;
                     }
                 }
             }

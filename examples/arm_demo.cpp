@@ -155,7 +155,7 @@ int runCoordsDemo(robot_sdk::ArmModule& arm, const robot_sdk::ITransport& transp
     target.x = start->x + 20.0;
     printCoords("  -> +20 mm X:", target);
     if (!arm.setCoords(target, kGentleSpeed, robot_sdk::ArmMoveMode::Linear)) {
-        std::cerr << "  Warning: setCoords(+20 mm X) call failed.\n";
+        std::cerr << "  Warning: setCoords(+20 mm X) rejected/failed: " << arm.lastError() << "\n";
     }
     if (!sleepWithShutdownCheck(transport, std::chrono::milliseconds(1500))) {
         std::cout << "\nInterrupted by signal — holding current arm position.\n";
@@ -165,7 +165,7 @@ int runCoordsDemo(robot_sdk::ArmModule& arm, const robot_sdk::ITransport& transp
     target.z = start->z - 20.0;
     printCoords("  -> -20 mm Z:", target);
     if (!arm.setCoords(target, kGentleSpeed, robot_sdk::ArmMoveMode::Linear)) {
-        std::cerr << "  Warning: setCoords(-20 mm Z) call failed.\n";
+        std::cerr << "  Warning: setCoords(-20 mm Z) rejected/failed: " << arm.lastError() << "\n";
     }
     if (!sleepWithShutdownCheck(transport, std::chrono::milliseconds(1500))) {
         std::cout << "\nInterrupted by signal — holding current arm position.\n";
@@ -175,7 +175,7 @@ int runCoordsDemo(robot_sdk::ArmModule& arm, const robot_sdk::ITransport& transp
     target.x = start->x;
     printCoords("  -> Back to start X:", target);
     if (!arm.setCoords(target, kGentleSpeed, robot_sdk::ArmMoveMode::Linear)) {
-        std::cerr << "  Warning: setCoords(back to start X) call failed.\n";
+        std::cerr << "  Warning: setCoords(back to start X) rejected/failed: " << arm.lastError() << "\n";
     }
     if (!sleepWithShutdownCheck(transport, std::chrono::milliseconds(1500))) {
         std::cout << "\nInterrupted by signal — holding current arm position.\n";
