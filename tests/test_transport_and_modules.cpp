@@ -362,23 +362,23 @@ void testArmModulePerJointScalar() {
     arm.detach();
 }
 
-void testArmModuleJointStateDefaultAndSafety() {
-    std::cout << "[TEST] testArmModuleJointStateDefaultAndSafety\n";
+void testArmModuleJointStateAndSafety() {
+    std::cout << "[TEST] testArmModuleJointStateAndSafety\n";
     robot_sdk::MockTransport transport;
 
-    // Default ArmConfig targets physical myCobot 280 M5 via JointState on /joint_states
-    robot_sdk::ArmConfig default_cfg;
-    CHECK(default_cfg.command_mode == robot_sdk::ArmCommandMode::JointState);
-    CHECK(default_cfg.joint_cmd_topic == "/joint_states");
-    CHECK(default_cfg.joint_names[0] == "joint2_to_joint1");
-    CHECK(default_cfg.joint_names[5] == "joint6output_to_joint6");
-    CHECK(default_cfg.joint_names[6] == "gripper_controller");
+    // Explicit ArmCommandMode::JointState targets legacy slider_control on /joint_states
+    robot_sdk::ArmConfig js_cfg;
+    js_cfg.command_mode = robot_sdk::ArmCommandMode::JointState;
+    CHECK(js_cfg.joint_cmd_topic == "/joint_states");
+    CHECK(js_cfg.joint_names[0] == "joint2_to_joint1");
+    CHECK(js_cfg.joint_names[5] == "joint6output_to_joint6");
+    CHECK(js_cfg.joint_names[6] == "gripper_controller");
 
-    default_cfg.initial_gripper_rad = -0.15;
+    js_cfg.initial_gripper_rad = -0.15;
 
     std::size_t count_before_destroy = 0;
     {
-        robot_sdk::ArmModule arm(default_cfg);
+        robot_sdk::ArmModule arm(js_cfg);
         CHECK_NEAR(arm.targetGripperPosition(), -0.15, 1e-9);
         arm.attach(transport);
         CHECK(!transport.lastJointState("/joint_states").has_value());
@@ -457,6 +457,183 @@ void testArmModuleJointStateDefaultAndSafety() {
 
     // ~ArmModule() MUST NOT publish any command on destruction (holds current position)
     CHECK(transport.jointStateHistory("/joint_states").size() == count_before_destroy);
+
+    // Non-Service mode returns false / nullopt for Cartesian coordinate services
+    robot_sdk::ArmModule js_arm(js_cfg);
+    js_arm.attach(transport);
+    CHECK(!js_arm.setCoords({100.0, 0.0, 200.0, 180.0, 0.0, 0.0}));
+    CHECK(!js_arm.getCoords().has_value());
+}
+
+void testArmModuleServiceModeAndCoordLimits() {
+    std::cout << "[TEST] testArmModuleServiceModeAndCoordLimits\n";
+    robot_sdk::MockTransport transport;
+
+    // ArmMoveMode string conversion
+    CHECK(std::string(robot_sdk::toString(robot_sdk::ArmMoveMode::Angular)) == "Angular");
+    CHECK(std::string(robot_sdk::toString(robot_sdk::ArmMoveMode::Linear)) == "Linear");
+
+    // Default ArmConfig selects Service mode (listen_real_service) with myCobot workspace limits
+    robot_sdk::ArmConfig default_cfg;
+    CHECK(default_cfg.command_mode == robot_sdk::ArmCommandMode::Service);
+    CHECK(default_cfg.set_coords_service == "/set_coords");
+    CHECK(default_cfg.get_coords_service == "/get_coords");
+    CHECK(default_cfg.set_angles_service == "/set_angles");
+    CHECK(default_cfg.get_angles_service == "/get_angles");
+    CHECK(default_cfg.set_gripper_service == "/set_gripper");
+    CHECK(default_cfg.default_speed == 30);
+    CHECK(default_cfg.default_move_mode == robot_sdk::ArmMoveMode::Linear);
+
+    // ArmCoordLimits::isWithin / clamp / reversed bounds safety
+    const robot_sdk::ArmCoordLimits default_limits;
+    CHECK(default_limits.isWithin({100.0, -50.0, 200.0, 180.0, 0.0, -90.0}));
+    CHECK(!default_limits.isWithin({300.0, 0.0, 200.0, 0.0, 0.0, 0.0}));
+    CHECK(!default_limits.isWithin({0.0, 0.0, -20.0, 0.0, 0.0, 0.0}));
+    CHECK(!default_limits.isWithin({std::numeric_limits<double>::quiet_NaN(), 0.0, 200.0, 0.0, 0.0, 0.0}));
+
+    robot_sdk::ArmCoordLimits reversed_limits;
+    reversed_limits.x_min = 120.0;
+    reversed_limits.x_max = -120.0;
+    const auto rev_clamped = reversed_limits.clamp({200.0, 0.0, 100.0, 0.0, 0.0, 0.0});
+    CHECK_NEAR(rev_clamped.x, 120.0, 1e-9);
+    CHECK(reversed_limits.isWithin({0.0, 0.0, 100.0, 0.0, 0.0, 0.0}));
+
+    std::size_t coords_count_before_destroy = 0;
+    {
+        robot_sdk::ArmModule arm;
+        CHECK(arm.commandMode() == robot_sdk::ArmCommandMode::Service);
+
+        // Detached calls must fail safely
+        CHECK(!arm.setCoords({100.0, 0.0, 200.0, 180.0, 0.0, 0.0}));
+        CHECK(!arm.getCoords().has_value());
+
+        arm.attach(transport);
+
+        // Valid Cartesian command
+        CHECK(arm.setCoords({150.0, -40.0, 210.0, 175.0, -5.0, -90.0}));
+        auto last_c = transport.lastArmCoords("/set_coords");
+        CHECK(last_c.has_value());
+        CHECK_NEAR(last_c->x, 150.0, 1e-9);
+        CHECK_NEAR(last_c->y, -40.0, 1e-9);
+        CHECK_NEAR(last_c->z, 210.0, 1e-9);
+        CHECK_NEAR(last_c->rx, 175.0, 1e-9);
+        CHECK_NEAR(last_c->ry, -5.0, 1e-9);
+        CHECK_NEAR(last_c->rz, -90.0, 1e-9);
+
+        // Out-of-bounds Cartesian coordinates are clamped to default ArmCoordLimits
+        CHECK(arm.setCoords({500.0, -500.0, -100.0, 250.0, -250.0, 300.0}, 45, robot_sdk::ArmMoveMode::Angular));
+        last_c = transport.lastArmCoords("/set_coords");
+        CHECK(last_c.has_value());
+        CHECK_NEAR(last_c->x, 280.0, 1e-9);
+        CHECK_NEAR(last_c->y, -280.0, 1e-9);
+        CHECK_NEAR(last_c->z, -15.0, 1e-9);
+        CHECK_NEAR(last_c->rx, 180.0, 1e-9);
+        CHECK_NEAR(last_c->ry, -180.0, 1e-9);
+        CHECK_NEAR(last_c->rz, 180.0, 1e-9);
+
+        // Custom runtime ArmCoordLimits
+        robot_sdk::ArmCoordLimits custom_limits;
+        custom_limits.x_min = -100.0;
+        custom_limits.x_max = 100.0;
+        custom_limits.z_min = 50.0;
+        custom_limits.z_max = 300.0;
+        arm.setCoordLimits(custom_limits);
+        CHECK_NEAR(arm.coordLimits().x_max, 100.0, 1e-9);
+        CHECK_NEAR(arm.coordLimits().z_min, 50.0, 1e-9);
+
+        CHECK(arm.setCoords({220.0, 0.0, 400.0, 0.0, 0.0, 0.0}));
+        last_c = transport.lastArmCoords("/set_coords");
+        CHECK_NEAR(last_c->x, 100.0, 1e-9);
+        CHECK_NEAR(last_c->z, 300.0, 1e-9);
+
+        // Non-finite coords are rejected without calling transport
+        const std::size_t before_nan = transport.armCoordsHistory("/set_coords").size();
+        CHECK(!arm.setCoords({10.0, std::numeric_limits<double>::infinity(), 100.0, 0.0, 0.0, 0.0}));
+        CHECK(transport.armCoordsHistory("/set_coords").size() == before_nan);
+
+        // getCoords returns std::nullopt until mock coords are configured
+        CHECK(!arm.getCoords().has_value());
+        transport.setMockArmCoords({142.5, -20.0, 215.0, -179.0, 1.5, -45.0});
+        const auto cur_c = arm.getCoords();
+        CHECK(cur_c.has_value());
+        CHECK_NEAR(cur_c->x, 142.5, 1e-9);
+        CHECK_NEAR(cur_c->y, -20.0, 1e-9);
+        CHECK_NEAR(cur_c->z, 215.0, 1e-9);
+        CHECK_NEAR(cur_c->rx, -179.0, 1e-9);
+        CHECK_NEAR(cur_c->ry, 1.5, 1e-9);
+        CHECK_NEAR(cur_c->rz, -45.0, 1e-9);
+
+        // setJointPositionsDeg -> callArmSetAngles with clamping
+        arm.setJointPositionsDeg({180.0, -180.0, 45.0, -30.0, 15.0, -190.0});
+        auto last_a = transport.lastArmAnglesDeg("/set_angles");
+        CHECK(last_a.has_value());
+        CHECK_NEAR((*last_a)[0], 165.0, 1e-6);
+        CHECK_NEAR((*last_a)[1], -165.0, 1e-6);
+        CHECK_NEAR((*last_a)[2], 45.0, 1e-6);
+        CHECK_NEAR((*last_a)[3], -30.0, 1e-6);
+        CHECK_NEAR((*last_a)[4], 15.0, 1e-6);
+        CHECK_NEAR((*last_a)[5], -175.0, 1e-6);
+
+        // goHome resets all 6 joints to 0 deg via callArmSetAngles
+        arm.goHome();
+        last_a = transport.lastArmAnglesDeg("/set_angles");
+        CHECK(last_a.has_value());
+        for (std::size_t i = 0; i < 6; ++i) {
+            CHECK_NEAR((*last_a)[i], 0.0, 1e-6);
+        }
+
+        // getJointPositionsDeg uses GetAngles when available, falling back to /joint_states
+        transport.setMockArmAnglesDeg({10.0, -20.0, 30.0, -40.0, 50.0, -60.0});
+        const auto live_a = arm.getJointPositionsDeg();
+        CHECK(live_a.has_value());
+        CHECK_NEAR((*live_a)[0], 10.0, 1e-9);
+        CHECK_NEAR((*live_a)[5], -60.0, 1e-9);
+
+        // openGripper / closeGripper / setGripper -> callArmSetGripper
+        arm.openGripper();
+        CHECK(transport.lastArmGripperOpen("/set_gripper").has_value());
+        CHECK(*transport.lastArmGripperOpen("/set_gripper") == true);
+
+        arm.closeGripper();
+        CHECK(transport.lastArmGripperOpen("/set_gripper").has_value());
+        CHECK(*transport.lastArmGripperOpen("/set_gripper") == false);
+
+        arm.setGripper(0.10);
+        CHECK(*transport.lastArmGripperOpen("/set_gripper") == true);
+        arm.setGripper(-0.60);
+        CHECK(*transport.lastArmGripperOpen("/set_gripper") == false);
+
+        // Unavailable service returns false / nullopt, while JointState fallback still provides angles
+        robot_sdk::JointState fallback_js;
+        fallback_js.names = {
+            "joint2_to_joint1", "joint3_to_joint2", "joint4_to_joint3",
+            "joint5_to_joint4", "joint6_to_joint5", "joint6output_to_joint6",
+            "gripper_controller"
+        };
+        constexpr double kDegToRad = 3.14159265358979323846 / 180.0;
+        fallback_js.positions = {
+            15.0 * kDegToRad, -25.0 * kDegToRad, 35.0 * kDegToRad,
+            -45.0 * kDegToRad, 55.0 * kDegToRad, -65.0 * kDegToRad, 0.0
+        };
+        transport.injectJointState("/joint_states", fallback_js);
+
+        transport.setArmServiceAvailable(false);
+        CHECK(!arm.setCoords({100.0, 0.0, 200.0, 0.0, 0.0, 0.0}));
+        CHECK(!arm.getCoords().has_value());
+        const auto fb_a = arm.getJointPositionsDeg();
+        CHECK(fb_a.has_value());
+        CHECK_NEAR((*fb_a)[0], 15.0, 1e-6);
+        CHECK_NEAR((*fb_a)[5], -65.0, 1e-6);
+
+        transport.setArmServiceAvailable(true);
+        coords_count_before_destroy = transport.armCoordsHistory("/set_coords").size();
+        arm.detach();
+        CHECK(!arm.setCoords({50.0, 50.0, 200.0, 0.0, 0.0, 0.0}));
+        CHECK(transport.armCoordsHistory("/set_coords").size() == coords_count_before_destroy);
+    }
+
+    // ~ArmModule() MUST NOT issue any service call on destruction (holds current position)
+    CHECK(transport.armCoordsHistory("/set_coords").size() == coords_count_before_destroy);
 }
 
 void testStopAllAndSimulateShutdown() {
@@ -479,11 +656,20 @@ void testStopAllAndSimulateShutdown() {
     reset_js.names = {"joint2_to_joint1"};
     reset_js.positions = {0.5};
     transport.publishJointState("/joint_states", reset_js);
+    transport.callArmSetCoords("/set_coords", {100.0, 0.0, 200.0, 0.0, 0.0, 0.0}, 30, robot_sdk::ArmMoveMode::Linear);
+    transport.setMockArmCoords({100.0, 0.0, 200.0, 0.0, 0.0, 0.0});
+    transport.setMockArmAnglesDeg({1.0, 2.0, 3.0, 4.0, 5.0, 6.0});
+    transport.setArmServiceAvailable(false);
     transport.reset();
     CHECK(!transport.isShutdownRequested());
     CHECK(!transport.lastTwist("/cmd_vel").has_value());
     CHECK(!transport.lastJointState("/joint_states").has_value());
     CHECK(transport.jointStateHistory("/joint_states").empty());
+    CHECK(!transport.lastArmCoords("/set_coords").has_value());
+    CHECK(transport.armCoordsHistory("/set_coords").empty());
+    CHECK(!transport.callArmGetCoords("/get_coords").has_value());
+    CHECK(!transport.callArmGetAngles("/get_angles").has_value());
+    CHECK(transport.callArmSetCoords("/set_coords", {10.0, 20.0, 200.0, 0.0, 0.0, 0.0}, 30, robot_sdk::ArmMoveMode::Linear));
 
     int stop_c = 0;
     transport.registerRobot([&]() { ++stop_c; });
@@ -500,7 +686,8 @@ int main() {
     testSubscriptionHandleRaiiAndMove();
     testSensorModulesAndLidarMinRange();
     testArmModulePerJointScalar();
-    testArmModuleJointStateDefaultAndSafety();
+    testArmModuleJointStateAndSafety();
+    testArmModuleServiceModeAndCoordLimits();
     testStopAllAndSimulateShutdown();
 
     std::cout << "\nSummary (test_transport_and_modules): "

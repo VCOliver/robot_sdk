@@ -9,6 +9,7 @@
 
 #pragma once
 
+#include <array>
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
@@ -191,6 +192,110 @@ public:
     }
 
     /**
+     * @brief Call a myCobot-style SetCoords service to move the end-effector to Cartesian coordinates.
+     *
+     * Default implementation is a safe no-op returning false so external custom
+     * ITransport subclasses do not need to override it.
+     *
+     * @param service Service name (e.g., "/set_coords").
+     * @param coords Target end-effector pose (mm and degrees).
+     * @param speed Joint/Cartesian motion speed in [1, 100].
+     * @param mode Trajectory interpolation mode (Angular or Linear).
+     * @param timeout_sec Maximum wait duration in seconds for service discovery and reply.
+     * @return True if the service accepted and executed the command, false otherwise.
+     */
+    virtual bool callArmSetCoords(
+        const std::string& service,
+        const ArmCoords& coords,
+        int speed,
+        ArmMoveMode mode,
+        double timeout_sec = 2.0) {
+        (void)service;
+        (void)coords;
+        (void)speed;
+        (void)mode;
+        (void)timeout_sec;
+        return false;
+    }
+
+    /**
+     * @brief Call a myCobot-style GetCoords service to read the current end-effector pose.
+     *
+     * Default implementation is a safe no-op returning std::nullopt.
+     *
+     * @param service Service name (e.g., "/get_coords").
+     * @param timeout_sec Maximum wait duration in seconds for service discovery and reply.
+     * @return Current ArmCoords if the call succeeded with finite values, otherwise std::nullopt.
+     */
+    virtual std::optional<ArmCoords> callArmGetCoords(
+        const std::string& service,
+        double timeout_sec = 2.0) {
+        (void)service;
+        (void)timeout_sec;
+        return std::nullopt;
+    }
+
+    /**
+     * @brief Call a myCobot-style SetAngles service to command all 6 joint angles in degrees.
+     *
+     * Default implementation is a safe no-op returning false.
+     *
+     * @param service Service name (e.g., "/set_angles").
+     * @param angles_deg Target joint angles [J1..J6] in degrees.
+     * @param speed Motion speed in [1, 100].
+     * @param timeout_sec Maximum wait duration in seconds for service discovery and reply.
+     * @return True if the service accepted the command, false otherwise.
+     */
+    virtual bool callArmSetAngles(
+        const std::string& service,
+        const std::array<double, 6>& angles_deg,
+        int speed,
+        double timeout_sec = 2.0) {
+        (void)service;
+        (void)angles_deg;
+        (void)speed;
+        (void)timeout_sec;
+        return false;
+    }
+
+    /**
+     * @brief Call a myCobot-style GetAngles service to read the current 6 joint angles in degrees.
+     *
+     * Default implementation is a safe no-op returning std::nullopt.
+     *
+     * @param service Service name (e.g., "/get_angles").
+     * @param timeout_sec Maximum wait duration in seconds for service discovery and reply.
+     * @return Array of 6 finite joint angles in degrees on success, otherwise std::nullopt.
+     */
+    virtual std::optional<std::array<double, 6>> callArmGetAngles(
+        const std::string& service,
+        double timeout_sec = 2.0) {
+        (void)service;
+        (void)timeout_sec;
+        return std::nullopt;
+    }
+
+    /**
+     * @brief Call a myCobot-style GripperStatus service to open or close the adaptive gripper.
+     *
+     * Default implementation is a safe no-op returning false.
+     *
+     * @param service Service name (e.g., "/set_gripper").
+     * @param open True to open the gripper, false to close it.
+     * @param timeout_sec Maximum wait duration in seconds for service discovery and reply.
+     * @return True if the service accepted the command, false otherwise.
+     */
+    virtual bool callArmSetGripper(
+        const std::string& service,
+        bool open,
+        double timeout_sec = 2.0) {
+        (void)service;
+        (void)open;
+        (void)timeout_sec;
+        return false;
+    }
+
+    /**
      * @brief Subscribe to odometry messages on the given topic.
      * @param topic Source topic name (e.g., "/wheel/odom" or "/odom").
      * @param callback Invoked whenever a new Odometry sample arrives.
@@ -354,6 +459,37 @@ public:
     /** @copydoc ITransport::publishJointState */
     void publishJointState(const std::string& topic, const JointState& msg) override;
 
+    /** @copydoc ITransport::callArmSetCoords */
+    bool callArmSetCoords(
+        const std::string& service,
+        const ArmCoords& coords,
+        int speed,
+        ArmMoveMode mode,
+        double timeout_sec = 2.0) override;
+
+    /** @copydoc ITransport::callArmGetCoords */
+    std::optional<ArmCoords> callArmGetCoords(
+        const std::string& service,
+        double timeout_sec = 2.0) override;
+
+    /** @copydoc ITransport::callArmSetAngles */
+    bool callArmSetAngles(
+        const std::string& service,
+        const std::array<double, 6>& angles_deg,
+        int speed,
+        double timeout_sec = 2.0) override;
+
+    /** @copydoc ITransport::callArmGetAngles */
+    std::optional<std::array<double, 6>> callArmGetAngles(
+        const std::string& service,
+        double timeout_sec = 2.0) override;
+
+    /** @copydoc ITransport::callArmSetGripper */
+    bool callArmSetGripper(
+        const std::string& service,
+        bool open,
+        double timeout_sec = 2.0) override;
+
     /** @copydoc ITransport::subscribeOdometry */
     SubscriptionHandle subscribeOdometry(
         const std::string& topic,
@@ -442,6 +578,37 @@ public:
 
     /** @copydoc ITransport::publishJointState */
     void publishJointState(const std::string& topic, const JointState& msg) override;
+
+    /** @copydoc ITransport::callArmSetCoords */
+    bool callArmSetCoords(
+        const std::string& service,
+        const ArmCoords& coords,
+        int speed,
+        ArmMoveMode mode,
+        double timeout_sec = 2.0) override;
+
+    /** @copydoc ITransport::callArmGetCoords */
+    std::optional<ArmCoords> callArmGetCoords(
+        const std::string& service,
+        double timeout_sec = 2.0) override;
+
+    /** @copydoc ITransport::callArmSetAngles */
+    bool callArmSetAngles(
+        const std::string& service,
+        const std::array<double, 6>& angles_deg,
+        int speed,
+        double timeout_sec = 2.0) override;
+
+    /** @copydoc ITransport::callArmGetAngles */
+    std::optional<std::array<double, 6>> callArmGetAngles(
+        const std::string& service,
+        double timeout_sec = 2.0) override;
+
+    /** @copydoc ITransport::callArmSetGripper */
+    bool callArmSetGripper(
+        const std::string& service,
+        bool open,
+        double timeout_sec = 2.0) override;
 
     /** @copydoc ITransport::subscribeOdometry */
     SubscriptionHandle subscribeOdometry(
@@ -607,6 +774,52 @@ public:
     std::vector<JointState> jointStateHistory(const std::string& topic) const;
 
     /**
+     * @brief Configure the simulated response returned by callArmGetCoords().
+     * @param coords Simulated current Cartesian pose.
+     */
+    void setMockArmCoords(const ArmCoords& coords);
+
+    /**
+     * @brief Configure the simulated response returned by callArmGetAngles().
+     * @param angles_deg Simulated current joint angles [J1..J6] in degrees.
+     */
+    void setMockArmAnglesDeg(const std::array<double, 6>& angles_deg);
+
+    /**
+     * @brief Configure whether simulated arm services succeed or act unavailable.
+     * @param available True to simulate available arm services, false to fail/timeout.
+     */
+    void setArmServiceAvailable(bool available);
+
+    /**
+     * @brief Return the most recently sent ArmCoords on a SetCoords service.
+     * @param service Service name to inspect (e.g., "/set_coords").
+     * @return Latest ArmCoords if any call succeeded, otherwise std::nullopt.
+     */
+    std::optional<ArmCoords> lastArmCoords(const std::string& service) const;
+
+    /**
+     * @brief Return the full chronological history of ArmCoords sent to a service.
+     * @param service Service name to inspect.
+     * @return Vector of recorded ArmCoords (empty if none).
+     */
+    std::vector<ArmCoords> armCoordsHistory(const std::string& service) const;
+
+    /**
+     * @brief Return the most recently sent joint angles (deg) on a SetAngles service.
+     * @param service Service name to inspect (e.g., "/set_angles").
+     * @return Latest 6-element joint angle array in degrees, otherwise std::nullopt.
+     */
+    std::optional<std::array<double, 6>> lastArmAnglesDeg(const std::string& service) const;
+
+    /**
+     * @brief Return the most recently sent gripper open/close flag on a GripperStatus service.
+     * @param service Service name to inspect (e.g., "/set_gripper").
+     * @return Latest boolean open flag (true=open, false=close), otherwise std::nullopt.
+     */
+    std::optional<bool> lastArmGripperOpen(const std::string& service) const;
+
+    /**
      * @brief Simulate a process shutdown (Ctrl+C) by triggering requestStopAll().
      */
     void simulateShutdown();
@@ -628,6 +841,13 @@ private:
     std::unordered_map<std::string, std::vector<std::string>> string_history_;
     std::unordered_map<std::string, std::vector<Vec3>> vector3_history_;
     std::unordered_map<std::string, std::vector<JointState>> joint_state_history_;
+
+    bool arm_service_available_ = true;
+    std::optional<ArmCoords> mock_arm_coords_;
+    std::optional<std::array<double, 6>> mock_arm_angles_deg_;
+    std::unordered_map<std::string, std::vector<ArmCoords>> arm_coords_history_;
+    std::unordered_map<std::string, std::vector<std::array<double, 6>>> arm_angles_deg_history_;
+    std::unordered_map<std::string, std::vector<bool>> arm_gripper_history_;
 
     template <typename T>
     struct SubEntry {

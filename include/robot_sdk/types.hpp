@@ -8,6 +8,7 @@
 
 #pragma once
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <limits>
@@ -294,6 +295,100 @@ struct MotionParams {
     double kp_angular = 2.0;                  /**< Proportional gain for angular heading error. */
     double kp_z = 1.0;                        /**< Proportional gain for vertical Z error (Holonomic3D). */
     bool match_final_yaw = true;              /**< Whether to align with the goal pose's yaw after reaching position. */
+};
+
+/**
+ * @brief Cartesian trajectory interpolation mode for the myCobot 280 M5 arm.
+ */
+enum class ArmMoveMode {
+    Angular = 0, /**< Joint-space point-to-point interpolation (myCobot model=0). */
+    Linear = 1   /**< Straight-line Cartesian end-effector interpolation (myCobot model=1). */
+};
+
+/**
+ * @brief Convert an ArmMoveMode enum value to a human-readable string.
+ * @param mode Cartesian arm move mode enum value.
+ * @return Null-terminated string literal naming the move mode.
+ */
+inline const char* toString(ArmMoveMode mode) {
+    switch (mode) {
+        case ArmMoveMode::Angular: return "Angular";
+        case ArmMoveMode::Linear:  return "Linear";
+    }
+    return "Unknown";
+}
+
+/**
+ * @brief End-effector Cartesian pose in the myCobot 280 M5 base frame.
+ *
+ * Positions (x, y, z) are expressed in millimeters and orientations (rx, ry, rz)
+ * are expressed in degrees using intrinsic ZYX Euler angles.
+ */
+struct ArmCoords {
+    double x = 0.0;  /**< X coordinate in millimeters. */
+    double y = 0.0;  /**< Y coordinate in millimeters. */
+    double z = 0.0;  /**< Z coordinate in millimeters. */
+    double rx = 0.0; /**< Roll angle around X in degrees (intrinsic ZYX Euler). */
+    double ry = 0.0; /**< Pitch angle around Y in degrees (intrinsic ZYX Euler). */
+    double rz = 0.0; /**< Yaw angle around Z in degrees (intrinsic ZYX Euler). */
+};
+
+/**
+ * @brief Workspace safety bounds for myCobot 280 M5 Cartesian end-effector commands.
+ *
+ * Default bounds match the physical myCobot 280 M5 workspace envelope
+ * (millimeters for x/y/z, degrees for rx/ry/rz). Bounds are evaluated safely
+ * via std::min/std::max so reversed min/max pairs never cause undefined behavior.
+ */
+struct ArmCoordLimits {
+    double x_min = -280.0;  /**< Minimum X coordinate in millimeters. */
+    double x_max = 280.0;   /**< Maximum X coordinate in millimeters. */
+    double y_min = -280.0;  /**< Minimum Y coordinate in millimeters. */
+    double y_max = 280.0;   /**< Maximum Y coordinate in millimeters. */
+    double z_min = -15.0;   /**< Minimum Z coordinate in millimeters. */
+    double z_max = 415.0;   /**< Maximum Z coordinate in millimeters. */
+    double rx_min = -180.0; /**< Minimum roll angle rx in degrees. */
+    double rx_max = 180.0;  /**< Maximum roll angle rx in degrees. */
+    double ry_min = -180.0; /**< Minimum pitch angle ry in degrees. */
+    double ry_max = 180.0;  /**< Maximum pitch angle ry in degrees. */
+    double rz_min = -180.0; /**< Minimum yaw angle rz in degrees. */
+    double rz_max = 180.0;  /**< Maximum yaw angle rz in degrees. */
+
+    /**
+     * @brief Clamp each coordinate of @p c into [min, max] bounds.
+     * @param c Input Cartesian coordinates.
+     * @return Clamped ArmCoords within workspace limits.
+     */
+    ArmCoords clamp(const ArmCoords& c) const {
+        auto clamp_pair = [](double val, double a, double b) {
+            return std::clamp(val, std::min(a, b), std::max(a, b));
+        };
+        return ArmCoords{
+            clamp_pair(c.x, x_min, x_max),
+            clamp_pair(c.y, y_min, y_max),
+            clamp_pair(c.z, z_min, z_max),
+            clamp_pair(c.rx, rx_min, rx_max),
+            clamp_pair(c.ry, ry_min, ry_max),
+            clamp_pair(c.rz, rz_min, rz_max)
+        };
+    }
+
+    /**
+     * @brief Check whether all 6 coordinates of @p c are finite and within bounds.
+     * @param c Cartesian coordinates to validate.
+     * @return True if every field is finite and inside its [min, max] interval.
+     */
+    bool isWithin(const ArmCoords& c) const {
+        auto in_range = [](double val, double a, double b) {
+            return std::isfinite(val) && val >= std::min(a, b) && val <= std::max(a, b);
+        };
+        return in_range(c.x, x_min, x_max) &&
+               in_range(c.y, y_min, y_max) &&
+               in_range(c.z, z_min, z_max) &&
+               in_range(c.rx, rx_min, rx_max) &&
+               in_range(c.ry, ry_min, ry_max) &&
+               in_range(c.rz, rz_min, rz_max);
+    }
 };
 
 } // namespace robot_sdk

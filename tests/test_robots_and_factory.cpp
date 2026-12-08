@@ -142,17 +142,38 @@ void testLimoRobot() {
     CHECK_NEAR(stopped->linear.x, 0.0, 1e-9);
     CHECK_NEAR(stopped->angular.z, 0.0, 1e-9);
 
-    // Optional ArmModule on physical LIMO defaults to JointState mode on /joint_states
+    // Optional ArmModule on physical LIMO defaults to Service mode (listen_real_service)
     {
         robot_sdk::LimoConfig phys_arm_cfg;
         phys_arm_cfg.enable_arm = true;
-        CHECK(phys_arm_cfg.arm_command_mode == robot_sdk::ArmCommandMode::JointState);
-        CHECK(phys_arm_cfg.arm_joint_cmd_topic == "/joint_states");
+        CHECK(phys_arm_cfg.arm_command_mode == robot_sdk::ArmCommandMode::Service);
 
         robot_sdk::LimoRobot phys_limo(transport, phys_arm_cfg);
         CHECK(phys_limo.arm() != nullptr);
-        CHECK(phys_limo.arm()->config().command_mode == robot_sdk::ArmCommandMode::JointState);
+        CHECK(phys_limo.arm()->commandMode() == robot_sdk::ArmCommandMode::Service);
+        CHECK(phys_limo.arm()->setCoords({120.0, -30.0, 210.0, 180.0, 0.0, -90.0}));
+        const auto last_coords = transport->lastArmCoords("/set_coords");
+        CHECK(last_coords.has_value());
+        CHECK_NEAR(last_coords->x, 120.0, 1e-9);
+        CHECK_NEAR(last_coords->z, 210.0, 1e-9);
+
         phys_limo.arm()->setJointPositionDeg(0, 30.0);
+        const auto last_angles = transport->lastArmAnglesDeg("/set_angles");
+        CHECK(last_angles.has_value());
+        CHECK_NEAR((*last_angles)[0], 30.0, 1e-6);
+    }
+
+    // Explicit legacy ArmCommandMode::JointState on /joint_states
+    {
+        robot_sdk::LimoConfig js_arm_cfg;
+        js_arm_cfg.enable_arm = true;
+        js_arm_cfg.arm_command_mode = robot_sdk::ArmCommandMode::JointState;
+        CHECK(js_arm_cfg.arm_joint_cmd_topic == "/joint_states");
+
+        robot_sdk::LimoRobot js_limo(transport, js_arm_cfg);
+        CHECK(js_limo.arm() != nullptr);
+        CHECK(js_limo.arm()->config().command_mode == robot_sdk::ArmCommandMode::JointState);
+        js_limo.arm()->setJointPositionDeg(0, 30.0);
         const auto js = transport->lastJointState("/joint_states");
         CHECK(js.has_value());
         CHECK(js->positions.size() == 7);

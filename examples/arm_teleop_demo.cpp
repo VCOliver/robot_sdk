@@ -2,13 +2,13 @@
  * @file arm_teleop_demo.cpp
  * @brief Interactive keyboard teleoperation for the myCobot 280 M5 arm & gripper (zero ROS 2 headers).
  *
- * Uses an RAII raw terminal guard and select() loop modeled on teleop_demo.cpp,
- * with key bindings matching mycobot_280's teleop_keyboard.py for both QWERTY
- * and French AZERTY (--fr) keyboards. Exits cleanly while holding the current
- * arm position.
+ * Defaults to physical AgileX LIMO (`agx`) in ArmCommandMode::Service starting in
+ * Cartesian coordinate mode, with live toggling (`m`) between Cartesian Coords and
+ * Joint angles, QWERTY and French AZERTY (`--fr`) layouts, legacy `--slider` mode,
+ * and Gazebo `--sim` mode. Holds current arm position on exit or Ctrl+C.
  *
  * Usage:
- *   ./arm_teleop_demo [--fr] [--sim] [--lock-j2] [--help]
+ *   ./arm_teleop_demo [--joints] [--fr] [--sim] [--slider] [--lock-j2] [--help]
  */
 
 #include <sys/select.h>
@@ -23,6 +23,7 @@
 #include <iomanip>
 #include <iostream>
 #include <memory>
+#include <optional>
 #include <string>
 #include <thread>
 
@@ -68,60 +69,15 @@ private:
 };
 
 void printUsage(const char* prog) {
-    std::cout << "Usage: " << prog << " [--fr] [--sim] [--lock-j2] [--help]\n"
+    std::cout << "Usage: " << prog
+              << " [--joints] [--fr] [--sim] [--slider] [--lock-j2] [--help]\n"
+              << "  (default)  Physical agx ArmCommandMode::Service, starts in Cartesian Coords mode\n"
+              << "  --joints   Start in Joint-angle mode (live toggle 'm' still works in Service mode)\n"
               << "  --fr       Use French AZERTY key bindings\n"
-              << "  --sim      Use Gazebo limo_ppe PerJointScalar arm topics (odom=/odom)\n"
+              << "  --sim      Use Gazebo limo_ppe PerJointScalar arm topics (odom=/odom, joint mode)\n"
+              << "  --slider   Use physical agx legacy JointState slider mode (joint mode)\n"
               << "  --lock-j2  Lock Joint 2 to 0.0 deg as a collision safety limit\n"
               << "  --help     Show this help message\n";
-}
-
-void printControls(bool is_fr, bool lock_j2, bool use_sim) {
-    std::cout << "\n=== robot_sdk myCobot 280 M5 Keyboard Teleop ===\n"
-              << "Mode: " << (use_sim ? "Gazebo PerJointScalar" : "Physical agx JointState")
-              << (lock_j2 ? " | Joint 2 LOCKED (0 deg)" : "") << "\n";
-    if (is_fr) {
-        std::cout << "Layout: AZERTY (--fr)\n"
-                  << "  q / d : Joint 1 - / +\n"
-                  << "  z / s : Joint 2 + / -\n"
-                  << "  w / x : Joint 3 - / +\n"
-                  << "  u / j : Joint 4 + / -\n"
-                  << "  i / k : Joint 5 + / -\n"
-                  << "  o / l : Joint 6 + / -\n"
-                  << "  g / h : Gripper open / close\n"
-                  << "  + / - : Step size +/- (1..20 deg; '=' also increases)\n"
-                  << "  1     : Go to upright init pose {0, 0, 0, 0, 0, 0}\n"
-                  << "  2     : Go to saved pose (default {0, 0, -30, 30, 0, 0})\n"
-                  << "  3     : Save current target angles as pose 2\n"
-                  << "  a     : Quit (holds current arm position)\n";
-    } else {
-        std::cout << "Layout: QWERTY\n"
-                  << "  a / d : Joint 1 - / +\n"
-                  << "  w / s : Joint 2 + / -\n"
-                  << "  z / x : Joint 3 - / +\n"
-                  << "  u / j : Joint 4 + / -\n"
-                  << "  i / k : Joint 5 + / -\n"
-                  << "  o / l : Joint 6 + / -\n"
-                  << "  g / h : Gripper open / close\n"
-                  << "  + / - : Step size +/- (1..20 deg; '=' also increases)\n"
-                  << "  1     : Go to upright init pose {0, 0, 0, 0, 0, 0}\n"
-                  << "  2     : Go to saved pose (default {0, 0, -30, 30, 0, 0})\n"
-                  << "  3     : Save current target angles as pose 2\n"
-                  << "  q     : Quit (holds current arm position)\n";
-    }
-    std::cout << "  Ctrl+C: Quit (holds current arm position)\n\n";
-}
-
-void printArmStatus(
-    const robot_sdk::ArmModule& arm,
-    const std::string& gripper_label,
-    double step_deg) {
-    const auto joints = arm.targetJointPositionsDeg();
-    std::cout << std::fixed << std::setprecision(1)
-              << "J=[" << joints[0] << ", " << joints[1] << ", " << joints[2]
-              << ", " << joints[3] << ", " << joints[4] << ", " << joints[5] << "] deg"
-              << " | gripper=" << gripper_label << " (" << std::setprecision(2)
-              << arm.targetGripperPosition() << " rad)"
-              << " | step=" << std::setprecision(1) << step_deg << " deg\n";
 }
 
 bool sleepWithShutdownCheck(
@@ -137,11 +93,114 @@ bool sleepWithShutdownCheck(
     return !transport.isShutdownRequested();
 }
 
+void printControls(
+    bool is_fr,
+    bool lock_j2,
+    robot_sdk::ArmCommandMode cmd_mode,
+    bool coords_mode) {
+    const char* transport_label = "Physical agx Service";
+    if (cmd_mode == robot_sdk::ArmCommandMode::PerJointScalar) {
+        transport_label = "Gazebo PerJointScalar";
+    } else if (cmd_mode == robot_sdk::ArmCommandMode::JointState) {
+        transport_label = "Physical agx JointState (slider)";
+    }
+
+    std::cout << "\n=== robot_sdk myCobot 280 M5 Keyboard Teleop ===\n"
+              << "Transport: " << transport_label
+              << " | Active: " << (coords_mode ? "CARTESIAN COORDS" : "JOINT ANGLES")
+              << (lock_j2 ? " | Joint 2 LOCKED (0 deg)" : "") << "\n";
+
+    if (coords_mode) {
+        if (is_fr) {
+            std::cout << "Layout: AZERTY (--fr) — Cartesian Coords\n"
+                      << "  z / s : X + / - (mm)\n"
+                      << "  q / d : Y - / + (mm)\n"
+                      << "  w / x : Z - / + (mm)\n";
+        } else {
+            std::cout << "Layout: QWERTY — Cartesian Coords\n"
+                      << "  w / s : X + / - (mm)\n"
+                      << "  a / d : Y - / + (mm)\n"
+                      << "  z / x : Z - / + (mm)\n";
+        }
+        std::cout << "  u / j : Rx + / - (deg)\n"
+                  << "  i / k : Ry + / - (deg)\n"
+                  << "  o / l : Rz + / - (deg)\n"
+                  << "  + / - : Linear step (2..25 mm) & angular step (1..20 deg); '=' increases\n";
+    } else {
+        if (is_fr) {
+            std::cout << "Layout: AZERTY (--fr) — Joint Angles\n"
+                      << "  q / d : Joint 1 - / +\n"
+                      << "  z / s : Joint 2 + / -\n"
+                      << "  w / x : Joint 3 - / +\n";
+        } else {
+            std::cout << "Layout: QWERTY — Joint Angles\n"
+                      << "  a / d : Joint 1 - / +\n"
+                      << "  w / s : Joint 2 + / -\n"
+                      << "  z / x : Joint 3 - / +\n";
+        }
+        std::cout << "  u / j : Joint 4 + / -\n"
+                  << "  i / k : Joint 5 + / -\n"
+                  << "  o / l : Joint 6 + / -\n"
+                  << "  + / - : Step size +/- (1..20 deg; '=' also increases)\n";
+    }
+
+    std::cout << "  g / h : Gripper open / close\n";
+    if (cmd_mode == robot_sdk::ArmCommandMode::Service) {
+        std::cout << "  m     : Toggle Coords <-> Joints mode\n";
+    }
+    std::cout << "  1     : Go to upright home pose {0, 0, 0, 0, 0, 0}\n"
+              << "  2     : Go to saved pose (Joint default {0, 0, -30, 30, 0, 0}, or saved Coords)\n"
+              << "  3     : Save current pose as pose 2\n"
+              << "  " << (is_fr ? 'a' : 'q') << "     : Quit (holds current arm position)\n"
+              << "  Ctrl+C: Quit (holds current arm position)\n\n";
+}
+
+void printCoordsStatus(
+    const std::optional<robot_sdk::ArmCoords>& coords,
+    const std::string& gripper_label,
+    double gripper_rad,
+    double linear_step_mm,
+    double angular_step_deg) {
+    std::cout << std::fixed << std::setprecision(1);
+    if (coords.has_value()) {
+        std::cout << "Coords=[x=" << coords->x << ", y=" << coords->y << ", z=" << coords->z
+                  << " mm | rx=" << coords->rx << ", ry=" << coords->ry << ", rz=" << coords->rz
+                  << " deg]";
+    } else {
+        std::cout << "Coords=[unavailable]";
+    }
+    std::cout << " | gripper=" << gripper_label << " (" << std::setprecision(2)
+              << gripper_rad << " rad)"
+              << std::setprecision(1)
+              << " | step=" << linear_step_mm << " mm / " << angular_step_deg << " deg\n";
+}
+
+void printJointsStatus(
+    const std::array<double, 6>& joints_deg,
+    const std::string& gripper_label,
+    double gripper_rad,
+    double step_deg) {
+    std::cout << std::fixed << std::setprecision(1)
+              << "J=[" << joints_deg[0] << ", " << joints_deg[1] << ", " << joints_deg[2]
+              << ", " << joints_deg[3] << ", " << joints_deg[4] << ", " << joints_deg[5] << "] deg"
+              << " | gripper=" << gripper_label << " (" << std::setprecision(2)
+              << gripper_rad << " rad)"
+              << " | step=" << std::setprecision(1) << step_deg << " deg\n";
+}
+
+void warnCoordsUnavailable() {
+    std::cerr << "Warning: Could not read current Cartesian coords via /get_coords.\n"
+              << "  Make sure 'ros2 launch limo_base limo_all.launch.py' is running,\n"
+              << "  or press '1' (home) or 'm' (switch to Joint-angle mode).\n";
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
     bool use_azerty = false;
     bool use_sim = false;
+    bool use_slider = false;
+    bool start_joints = false;
     bool lock_j2 = false;
 
     for (int i = 1; i < argc; ++i) {
@@ -150,6 +209,10 @@ int main(int argc, char** argv) {
             use_azerty = true;
         } else if (arg == "--sim") {
             use_sim = true;
+        } else if (arg == "--slider") {
+            use_slider = true;
+        } else if (arg == "--joints") {
+            start_joints = true;
         } else if (arg == "--lock-j2") {
             lock_j2 = true;
         } else if (arg == "--help" || arg == "-h") {
@@ -162,15 +225,24 @@ int main(int argc, char** argv) {
         }
     }
 
+    if (use_sim && use_slider) {
+        std::cerr << "Error: --sim and --slider cannot be combined.\n";
+        return 1;
+    }
+
     auto transport = std::make_shared<robot_sdk::Ros2Transport>("robot_sdk_arm_teleop_demo");
 
     robot_sdk::LimoConfig cfg;
     cfg.enable_arm = true;
-    cfg.arm_command_mode = use_sim
-        ? robot_sdk::ArmCommandMode::PerJointScalar
-        : robot_sdk::ArmCommandMode::JointState;
     if (use_sim) {
+        cfg.arm_command_mode = robot_sdk::ArmCommandMode::PerJointScalar;
         cfg.odom_topic = "/odom";
+        start_joints = true;
+    } else if (use_slider) {
+        cfg.arm_command_mode = robot_sdk::ArmCommandMode::JointState;
+        start_joints = true;
+    } else {
+        cfg.arm_command_mode = robot_sdk::ArmCommandMode::Service;
     }
 
     auto limo = robot_sdk::RobotFactory::createLimo(transport, cfg);
@@ -184,25 +256,48 @@ int main(int argc, char** argv) {
         arm->setJointLimitDeg(1, 0.0, 0.0);
     }
 
-    std::cout << "Waiting 500 ms for DDS discovery...\n";
+    std::cout << "Waiting 500 ms for ROS 2 discovery...\n";
     if (!sleepWithShutdownCheck(*transport, std::chrono::milliseconds(500))) {
         std::cout << "Interrupted during startup — holding current arm position.\n";
         return 0;
     }
 
-    printControls(use_azerty, lock_j2, use_sim);
+    const robot_sdk::ArmCommandMode cmd_mode = arm->commandMode();
+    bool coords_mode = (cmd_mode == robot_sdk::ArmCommandMode::Service) && !start_joints;
+
+    constexpr int kTeleopSpeed = 30;
+    double linear_step_mm = 10.0;
+    double angular_step_deg = 5.0;
+    double joint_step_deg = 5.0;
+    std::string gripper_label = "neutral";
+
+    std::optional<robot_sdk::ArmCoords> cur_coords;
+    std::optional<robot_sdk::ArmCoords> saved_coords;
+    std::array<double, 6> cur_joints_deg = arm->targetJointPositionsDeg();
+    std::array<double, 6> saved_joints_deg{0.0, 0.0, -30.0, 30.0, 0.0, 0.0};
+
+    printControls(use_azerty, lock_j2, cmd_mode, coords_mode);
+
+    if (coords_mode) {
+        cur_coords = arm->getCoords();
+        if (!cur_coords.has_value()) {
+            warnCoordsUnavailable();
+        }
+        printCoordsStatus(cur_coords, gripper_label, arm->targetGripperPosition(),
+                          linear_step_mm, angular_step_deg);
+    } else {
+        if (auto live = arm->getJointPositionsDeg()) {
+            cur_joints_deg = *live;
+        }
+        printJointsStatus(cur_joints_deg, gripper_label, arm->targetGripperPosition(),
+                          joint_step_deg);
+    }
 
     // RAII guard restores terminal settings on exit or Ctrl+C
     RawTerminalGuard term_guard;
     if (!term_guard.isTty()) {
         std::cerr << "Warning: stdin is not a TTY; keyboard input may not be interactive.\n";
     }
-
-    double step_deg = 5.0;
-    std::string gripper_label = "neutral";
-    std::array<double, 6> saved_pose_deg{0.0, 0.0, -30.0, 30.0, 0.0, 0.0};
-
-    printArmStatus(*arm, gripper_label, step_deg);
 
     while (!transport->isShutdownRequested()) {
         fd_set read_fds;
@@ -232,42 +327,37 @@ int main(int argc, char** argv) {
         }
 
         const char key = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
-        const char j1_neg_key = use_azerty ? 'q' : 'a';
-        const char j2_pos_key = use_azerty ? 'z' : 'w';
-        const char j3_neg_key = use_azerty ? 'w' : 'z';
+        const char left_key = use_azerty ? 'q' : 'a';
+        const char fwd_key = use_azerty ? 'z' : 'w';
+        const char down_key = use_azerty ? 'w' : 'z';
         const char quit_key = use_azerty ? 'a' : 'q';
 
         if (key == quit_key) {
             break;
         }
 
-        const auto cur_deg = arm->targetJointPositionsDeg();
         bool updated = true;
 
-        if (key == j1_neg_key) {
-            arm->setJointPositionDeg(0, cur_deg[0] - step_deg);
-        } else if (key == 'd') {
-            arm->setJointPositionDeg(0, cur_deg[0] + step_deg);
-        } else if (key == j2_pos_key) {
-            arm->setJointPositionDeg(1, cur_deg[1] + step_deg);
-        } else if (key == 's') {
-            arm->setJointPositionDeg(1, cur_deg[1] - step_deg);
-        } else if (key == j3_neg_key) {
-            arm->setJointPositionDeg(2, cur_deg[2] - step_deg);
-        } else if (key == 'x') {
-            arm->setJointPositionDeg(2, cur_deg[2] + step_deg);
-        } else if (key == 'u') {
-            arm->setJointPositionDeg(3, cur_deg[3] + step_deg);
-        } else if (key == 'j') {
-            arm->setJointPositionDeg(3, cur_deg[3] - step_deg);
-        } else if (key == 'i') {
-            arm->setJointPositionDeg(4, cur_deg[4] + step_deg);
-        } else if (key == 'k') {
-            arm->setJointPositionDeg(4, cur_deg[4] - step_deg);
-        } else if (key == 'o') {
-            arm->setJointPositionDeg(5, cur_deg[5] + step_deg);
-        } else if (key == 'l') {
-            arm->setJointPositionDeg(5, cur_deg[5] - step_deg);
+        if (key == 'm') {
+            if (cmd_mode != robot_sdk::ArmCommandMode::Service) {
+                std::cout << "Mode toggle 'm' is only available in Service mode.\n";
+                updated = false;
+            } else {
+                coords_mode = !coords_mode;
+                printControls(use_azerty, lock_j2, cmd_mode, coords_mode);
+                if (coords_mode) {
+                    cur_coords = arm->getCoords();
+                    if (!cur_coords.has_value()) {
+                        warnCoordsUnavailable();
+                    }
+                } else {
+                    if (auto live = arm->getJointPositionsDeg()) {
+                        cur_joints_deg = *live;
+                    } else {
+                        cur_joints_deg = arm->targetJointPositionsDeg();
+                    }
+                }
+            }
         } else if (key == 'g') {
             arm->openGripper();
             gripper_label = "open";
@@ -275,26 +365,177 @@ int main(int argc, char** argv) {
             arm->closeGripper();
             gripper_label = "closed";
         } else if (ch == '+' || ch == '=') {
-            step_deg = std::min(20.0, step_deg + 1.0);
+            if (coords_mode) {
+                linear_step_mm = std::min(25.0, linear_step_mm + 2.0);
+                angular_step_deg = std::min(20.0, angular_step_deg + 1.0);
+            } else {
+                joint_step_deg = std::min(20.0, joint_step_deg + 1.0);
+            }
         } else if (ch == '-') {
-            step_deg = std::max(1.0, step_deg - 1.0);
+            if (coords_mode) {
+                linear_step_mm = std::max(2.0, linear_step_mm - 2.0);
+                angular_step_deg = std::max(1.0, angular_step_deg - 1.0);
+            } else {
+                joint_step_deg = std::max(1.0, joint_step_deg - 1.0);
+            }
         } else if (ch == '1') {
             arm->goHome();
+            if (coords_mode) {
+                if (!sleepWithShutdownCheck(*transport, std::chrono::milliseconds(600))) {
+                    break;
+                }
+                if (auto live = arm->getCoords()) {
+                    cur_coords = *live;
+                }
+            } else {
+                if (auto live = arm->getJointPositionsDeg()) {
+                    cur_joints_deg = *live;
+                } else {
+                    cur_joints_deg = arm->targetJointPositionsDeg();
+                }
+            }
         } else if (ch == '2') {
-            arm->setJointPositionsDeg(saved_pose_deg);
+            if (coords_mode) {
+                if (!saved_coords.has_value()) {
+                    std::cout << "No saved coord pose yet — press '3' first to save current coords.\n";
+                    updated = false;
+                } else {
+                    const auto clamped = arm->coordLimits().clamp(*saved_coords);
+                    if (arm->setCoords(clamped, kTeleopSpeed, robot_sdk::ArmMoveMode::Linear)) {
+                        cur_coords = clamped;
+                    } else {
+                        std::cerr << "Warning: setCoords(saved pose) failed.\n";
+                    }
+                }
+            } else {
+                arm->setJointPositionsDeg(saved_joints_deg);
+                cur_joints_deg = arm->targetJointPositionsDeg();
+            }
         } else if (ch == '3') {
-            saved_pose_deg = cur_deg;
-            std::cout << std::fixed << std::setprecision(1)
-                      << "Saved pose 2: [" << saved_pose_deg[0] << ", " << saved_pose_deg[1]
-                      << ", " << saved_pose_deg[2] << ", " << saved_pose_deg[3]
-                      << ", " << saved_pose_deg[4] << ", " << saved_pose_deg[5] << "] deg\n";
+            if (coords_mode) {
+                if (!cur_coords.has_value()) {
+                    cur_coords = arm->getCoords();
+                }
+                if (cur_coords.has_value()) {
+                    saved_coords = *cur_coords;
+                    std::cout << std::fixed << std::setprecision(1)
+                              << "Saved coord pose 2: [x=" << saved_coords->x
+                              << ", y=" << saved_coords->y << ", z=" << saved_coords->z
+                              << " mm | rx=" << saved_coords->rx
+                              << ", ry=" << saved_coords->ry
+                              << ", rz=" << saved_coords->rz << " deg]\n";
+                } else {
+                    warnCoordsUnavailable();
+                }
+            } else {
+                saved_joints_deg = cur_joints_deg;
+                std::cout << std::fixed << std::setprecision(1)
+                          << "Saved joint pose 2: [" << saved_joints_deg[0] << ", "
+                          << saved_joints_deg[1] << ", " << saved_joints_deg[2] << ", "
+                          << saved_joints_deg[3] << ", " << saved_joints_deg[4] << ", "
+                          << saved_joints_deg[5] << "] deg\n";
+            }
             updated = false;
+        } else if (coords_mode) {
+            bool is_coord_key = true;
+            robot_sdk::ArmCoords delta{};
+            if (key == fwd_key) {
+                delta.x = linear_step_mm;
+            } else if (key == 's') {
+                delta.x = -linear_step_mm;
+            } else if (key == left_key) {
+                delta.y = -linear_step_mm;
+            } else if (key == 'd') {
+                delta.y = linear_step_mm;
+            } else if (key == down_key) {
+                delta.z = -linear_step_mm;
+            } else if (key == 'x') {
+                delta.z = linear_step_mm;
+            } else if (key == 'u') {
+                delta.rx = angular_step_deg;
+            } else if (key == 'j') {
+                delta.rx = -angular_step_deg;
+            } else if (key == 'i') {
+                delta.ry = angular_step_deg;
+            } else if (key == 'k') {
+                delta.ry = -angular_step_deg;
+            } else if (key == 'o') {
+                delta.rz = angular_step_deg;
+            } else if (key == 'l') {
+                delta.rz = -angular_step_deg;
+            } else {
+                is_coord_key = false;
+                updated = false;
+            }
+
+            if (is_coord_key) {
+                if (!cur_coords.has_value()) {
+                    cur_coords = arm->getCoords();
+                }
+                if (!cur_coords.has_value()) {
+                    warnCoordsUnavailable();
+                    updated = false;
+                } else {
+                    robot_sdk::ArmCoords target = *cur_coords;
+                    target.x += delta.x;
+                    target.y += delta.y;
+                    target.z += delta.z;
+                    target.rx += delta.rx;
+                    target.ry += delta.ry;
+                    target.rz += delta.rz;
+                    const auto clamped = arm->coordLimits().clamp(target);
+                    if (arm->setCoords(clamped, kTeleopSpeed, robot_sdk::ArmMoveMode::Linear)) {
+                        cur_coords = clamped;
+                    } else {
+                        std::cerr << "Warning: setCoords failed (out of reach or service unavailable).\n";
+                    }
+                }
+            }
         } else {
-            updated = false;
+            bool is_joint_key = true;
+            if (key == left_key) {
+                cur_joints_deg[0] -= joint_step_deg;
+            } else if (key == 'd') {
+                cur_joints_deg[0] += joint_step_deg;
+            } else if (key == fwd_key) {
+                cur_joints_deg[1] += joint_step_deg;
+            } else if (key == 's') {
+                cur_joints_deg[1] -= joint_step_deg;
+            } else if (key == down_key) {
+                cur_joints_deg[2] -= joint_step_deg;
+            } else if (key == 'x') {
+                cur_joints_deg[2] += joint_step_deg;
+            } else if (key == 'u') {
+                cur_joints_deg[3] += joint_step_deg;
+            } else if (key == 'j') {
+                cur_joints_deg[3] -= joint_step_deg;
+            } else if (key == 'i') {
+                cur_joints_deg[4] += joint_step_deg;
+            } else if (key == 'k') {
+                cur_joints_deg[4] -= joint_step_deg;
+            } else if (key == 'o') {
+                cur_joints_deg[5] += joint_step_deg;
+            } else if (key == 'l') {
+                cur_joints_deg[5] -= joint_step_deg;
+            } else {
+                is_joint_key = false;
+                updated = false;
+            }
+
+            if (is_joint_key) {
+                arm->setJointPositionsDeg(cur_joints_deg);
+                cur_joints_deg = arm->targetJointPositionsDeg();
+            }
         }
 
         if (updated) {
-            printArmStatus(*arm, gripper_label, step_deg);
+            if (coords_mode) {
+                printCoordsStatus(cur_coords, gripper_label, arm->targetGripperPosition(),
+                                  linear_step_mm, angular_step_deg);
+            } else {
+                printJointsStatus(cur_joints_deg, gripper_label, arm->targetGripperPosition(),
+                                  joint_step_deg);
+            }
         }
     }
 

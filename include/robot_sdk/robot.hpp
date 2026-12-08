@@ -40,7 +40,7 @@ struct LimoConfig {
     std::string imu_topic = "/imu";                    /**< IMU topic (empty disables ImuModule). */
     std::string camera_topic = "";                     /**< Camera topic (empty disables CameraModule). */
     bool enable_arm = false;                           /**< Attach ArmModule when true. */
-    ArmCommandMode arm_command_mode = ArmCommandMode::JointState; /**< Arm command mode (JointState for physical agx, PerJointScalar for Gazebo). */
+    ArmCommandMode arm_command_mode = ArmCommandMode::Service; /**< Arm command mode (Service for physical listen_real_service, JointState for slider_control, PerJointScalar for Gazebo). */
     std::string arm_joint_cmd_topic = "/joint_states"; /**< Arm JointState command topic (used in ArmCommandMode::JointState). */
     std::string arm_joint_prefix = "/arm/joint";       /**< Arm joint command prefix in PerJointScalar mode ("<prefix>1..6/cmd_pos"). */
     std::string arm_gripper_topic = "/arm/gripper/cmd_pos"; /**< Adaptive gripper command topic in PerJointScalar mode. */
