@@ -353,6 +353,18 @@ struct ArmCoordLimits {
     double ry_max = 180.0;  /**< Maximum pitch angle ry in degrees. */
     double rz_min = -180.0; /**< Minimum yaw angle rz in degrees. */
     double rz_max = 180.0;  /**< Maximum yaw angle rz in degrees. */
+    double shoulder_z_mm = 131.56; /**< Z height of Joint 2 shoulder in mm (myCobot 280 M5 d1). */
+    double max_reach_mm = 300.0;   /**< Maximum spherical reach from shoulder in mm (<= 0 disables check). */
+
+    /**
+     * @brief Compute Euclidean distance from the Joint 2 shoulder (0, 0, shoulder_z_mm) in mm.
+     * @param c Cartesian coordinates.
+     * @return Distance from the shoulder center in millimeters.
+     */
+    double distanceFromShoulder(const ArmCoords& c) const {
+        const double dz = c.z - shoulder_z_mm;
+        return std::sqrt(c.x * c.x + c.y * c.y + dz * dz);
+    }
 
     /**
      * @brief Clamp each coordinate of @p c into [min, max] bounds.
@@ -388,6 +400,21 @@ struct ArmCoordLimits {
                in_range(c.rx, rx_min, rx_max) &&
                in_range(c.ry, ry_min, ry_max) &&
                in_range(c.rz, rz_min, rz_max);
+    }
+
+    /**
+     * @brief Check whether @p c is within both the Cartesian bounding box and spherical reach.
+     * @param c Cartesian coordinates to validate.
+     * @return True if inside box bounds and within max_reach_mm of the shoulder (when > 0).
+     */
+    bool isReachable(const ArmCoords& c) const {
+        if (!isWithin(c)) {
+            return false;
+        }
+        if (max_reach_mm > 0.0 && distanceFromShoulder(c) > max_reach_mm) {
+            return false;
+        }
+        return true;
     }
 };
 
