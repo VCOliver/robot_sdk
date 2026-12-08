@@ -118,6 +118,7 @@ if(BUILD_EXAMPLES)
         teleop_demo
         arm_demo
         arm_teleop_demo
+        drive_and_grab_demo
         external_extension_demo
     )
     foreach(example_name IN LISTS ROBOT_SDK_EXAMPLES)
