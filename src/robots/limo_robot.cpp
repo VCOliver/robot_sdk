@@ -52,17 +52,28 @@ LimoRobot::LimoRobot(std::shared_ptr<ITransport> transport, LimoConfig config)
         addModule<CameraModule>(config_.camera_topic);
     }
     if (config_.enable_arm) {
-        if (config_.arm_command_mode == ArmCommandMode::PerJointScalar) {
-            addModule<ArmModule>(ArmConfig::fromPrefix(
-                config_.arm_joint_prefix,
-                config_.arm_gripper_topic,
-                config_.joint_states_topic));
-        } else {
-            ArmConfig arm_cfg;
-            arm_cfg.command_mode = ArmCommandMode::JointState;
-            arm_cfg.joint_cmd_topic = config_.arm_joint_cmd_topic;
-            arm_cfg.joint_states_topic = config_.joint_states_topic;
-            addModule<ArmModule>(std::move(arm_cfg));
+        switch (config_.arm_command_mode) {
+            case ArmCommandMode::PerJointScalar:
+                addModule<ArmModule>(ArmConfig::fromPrefix(
+                    config_.arm_joint_prefix,
+                    config_.arm_gripper_topic,
+                    config_.joint_states_topic));
+                break;
+            case ArmCommandMode::JointState: {
+                ArmConfig arm_cfg;
+                arm_cfg.command_mode = ArmCommandMode::JointState;
+                arm_cfg.joint_cmd_topic = config_.arm_joint_cmd_topic;
+                arm_cfg.joint_states_topic = config_.joint_states_topic;
+                addModule<ArmModule>(std::move(arm_cfg));
+                break;
+            }
+            case ArmCommandMode::Service: {
+                ArmConfig arm_cfg;
+                arm_cfg.command_mode = ArmCommandMode::Service;
+                arm_cfg.joint_states_topic = config_.joint_states_topic;
+                addModule<ArmModule>(std::move(arm_cfg));
+                break;
+            }
         }
     }
 }

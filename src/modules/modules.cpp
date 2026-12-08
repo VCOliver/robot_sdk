@@ -157,10 +157,59 @@ JointState ArmModule::buildJointStateLocked() const {
     return msg;
 }
 
+std::array<double, 6> ArmModule::buildAnglesDegLocked() const {
+    std::array<double, 6> angles_deg{};
+    for (std::size_t i = 0; i < 6; ++i) {
+        const double clamped_rad =
+            clampBounds(target_joints_rad_[i], config_.joint_min_rad[i], config_.joint_max_rad[i]);
+        angles_deg[i] = clamped_rad * kRadToDeg;
+    }
+    return angles_deg;
+}
+
+std::optional<std::array<double, 6>> ArmModule::extractJointPositionsDegFromStateLocked() const {
+    if (!latest_state_.has_value() || latest_state_->positions.size() < 6) {
+        return std::nullopt;
+    }
+    const auto& state = *latest_state_;
+    std::array<double, 6> angles_deg{};
+
+    // Prefer matching by configured joint name when names are present.
+    if (state.names.size() == state.positions.size()) {
+        bool all_matched = true;
+        for (std::size_t i = 0; i < 6; ++i) {
+            auto it = std::find(state.names.begin(), state.names.end(), config_.joint_names[i]);
+            if (it == state.names.end()) {
+                all_matched = false;
+                break;
+            }
+            const auto idx = static_cast<std::size_t>(std::distance(state.names.begin(), it));
+            if (!std::isfinite(state.positions[idx])) {
+                return std::nullopt;
+            }
+            angles_deg[i] = state.positions[idx] * kRadToDeg;
+        }
+        if (all_matched) {
+            return angles_deg;
+        }
+    }
+
+    for (std::size_t i = 0; i < 6; ++i) {
+        if (!std::isfinite(state.positions[i])) {
+            return std::nullopt;
+        }
+        angles_deg[i] = state.positions[i] * kRadToDeg;
+    }
+    return angles_deg;
+}
+
 void ArmModule::setJointPositions(const std::array<double, 6>& positions_rad) {
     ITransport* transport = nullptr;
-    ArmCommandMode mode = ArmCommandMode::JointState;
-    std::string joint_cmd_topic;
+    ArmCommandMode mode = ArmCommandMode::Service;
+    std::string target_name;
+    double timeout_sec = 2.0;
+    int speed = 30;
+    std::array<double, 6> angles_deg{};
     JointState js_msg;
     std::array<std::pair<std::string, double>, 6> scalar_cmds;
     std::size_t scalar_count = 0;
@@ -189,17 +238,27 @@ void ArmModule::setJointPositions(const std::array<double, 6>& positions_rad) {
             return;
         }
         mode = config_.command_mode;
-        if (mode == ArmCommandMode::JointState) {
+        if (mode == ArmCommandMode::Service) {
+            if (config_.set_angles_service.empty()) {
+                return;
+            }
+            target_name = config_.set_angles_service;
+            timeout_sec = config_.service_timeout_sec;
+            speed = std::clamp(config_.default_speed, 1, 100);
+            angles_deg = buildAnglesDegLocked();
+        } else if (mode == ArmCommandMode::JointState) {
             if (config_.joint_cmd_topic.empty()) {
                 return;
             }
-            joint_cmd_topic = config_.joint_cmd_topic;
+            target_name = config_.joint_cmd_topic;
             js_msg = buildJointStateLocked();
         }
     }
 
-    if (mode == ArmCommandMode::JointState) {
-        transport->publishJointState(joint_cmd_topic, js_msg);
+    if (mode == ArmCommandMode::Service) {
+        transport->callArmSetAngles(target_name, angles_deg, speed, timeout_sec);
+    } else if (mode == ArmCommandMode::JointState) {
+        transport->publishJointState(target_name, js_msg);
     } else {
         for (std::size_t i = 0; i < scalar_count; ++i) {
             transport->publishScalar(scalar_cmds[i].first, scalar_cmds[i].second);
@@ -213,8 +272,11 @@ void ArmModule::setJointPosition(std::size_t joint_index, double position_rad) {
     }
 
     ITransport* transport = nullptr;
-    ArmCommandMode mode = ArmCommandMode::JointState;
-    std::string topic;
+    ArmCommandMode mode = ArmCommandMode::Service;
+    std::string target_name;
+    double timeout_sec = 2.0;
+    int speed = 30;
+    std::array<double, 6> angles_deg{};
     JointState js_msg;
     double clamped = 0.0;
 
@@ -228,24 +290,34 @@ void ArmModule::setJointPosition(std::size_t joint_index, double position_rad) {
             position_rad, config_.joint_min_rad[joint_index], config_.joint_max_rad[joint_index]);
         target_joints_rad_[joint_index] = clamped;
         mode = config_.command_mode;
-        if (mode == ArmCommandMode::JointState) {
-            topic = config_.joint_cmd_topic;
-            if (topic.empty()) {
+        if (mode == ArmCommandMode::Service) {
+            target_name = config_.set_angles_service;
+            if (target_name.empty()) {
+                return;
+            }
+            timeout_sec = config_.service_timeout_sec;
+            speed = std::clamp(config_.default_speed, 1, 100);
+            angles_deg = buildAnglesDegLocked();
+        } else if (mode == ArmCommandMode::JointState) {
+            target_name = config_.joint_cmd_topic;
+            if (target_name.empty()) {
                 return;
             }
             js_msg = buildJointStateLocked();
         } else {
-            topic = config_.joint_cmd_topics[joint_index];
-            if (topic.empty()) {
+            target_name = config_.joint_cmd_topics[joint_index];
+            if (target_name.empty()) {
                 return;
             }
         }
     }
 
-    if (mode == ArmCommandMode::JointState) {
-        transport->publishJointState(topic, js_msg);
+    if (mode == ArmCommandMode::Service) {
+        transport->callArmSetAngles(target_name, angles_deg, speed, timeout_sec);
+    } else if (mode == ArmCommandMode::JointState) {
+        transport->publishJointState(target_name, js_msg);
     } else {
-        transport->publishScalar(topic, clamped);
+        transport->publishScalar(target_name, clamped);
     }
 }
 
@@ -271,8 +343,10 @@ void ArmModule::setGripper(double position_rad) {
     }
 
     ITransport* transport = nullptr;
-    ArmCommandMode mode = ArmCommandMode::JointState;
-    std::string topic;
+    ArmCommandMode mode = ArmCommandMode::Service;
+    std::string target_name;
+    double timeout_sec = 2.0;
+    bool open = false;
     JointState js_msg;
     double clamped = 0.0;
 
@@ -285,24 +359,35 @@ void ArmModule::setGripper(double position_rad) {
         clamped = clampBounds(position_rad, config_.gripper_min, config_.gripper_max);
         target_gripper_rad_ = clamped;
         mode = config_.command_mode;
-        if (mode == ArmCommandMode::JointState) {
-            topic = config_.joint_cmd_topic;
-            if (topic.empty()) {
+        if (mode == ArmCommandMode::Service) {
+            target_name = config_.set_gripper_service;
+            if (target_name.empty()) {
+                return;
+            }
+            timeout_sec = config_.service_timeout_sec;
+            const double lo = std::min(config_.gripper_min, config_.gripper_max);
+            const double hi = std::max(config_.gripper_min, config_.gripper_max);
+            open = (clamped >= 0.5 * (lo + hi));
+        } else if (mode == ArmCommandMode::JointState) {
+            target_name = config_.joint_cmd_topic;
+            if (target_name.empty()) {
                 return;
             }
             js_msg = buildJointStateLocked();
         } else {
-            topic = config_.gripper_cmd_topic;
-            if (topic.empty()) {
+            target_name = config_.gripper_cmd_topic;
+            if (target_name.empty()) {
                 return;
             }
         }
     }
 
-    if (mode == ArmCommandMode::JointState) {
-        transport->publishJointState(topic, js_msg);
+    if (mode == ArmCommandMode::Service) {
+        transport->callArmSetGripper(target_name, open, timeout_sec);
+    } else if (mode == ArmCommandMode::JointState) {
+        transport->publishJointState(target_name, js_msg);
     } else {
-        transport->publishScalar(topic, clamped);
+        transport->publishScalar(target_name, clamped);
     }
 }
 
@@ -343,6 +428,100 @@ void ArmModule::setJointLimitsDeg(const std::array<double, 6>& min_deg,
 void ArmModule::setJointLimitDeg(std::size_t joint_index, double min_deg, double max_deg) {
     std::lock_guard<std::mutex> lock(mutex_);
     applyJointLimit(config_, joint_index, min_deg * kDegToRad, max_deg * kDegToRad);
+}
+
+bool ArmModule::setCoords(
+    const ArmCoords& coords,
+    int speed,
+    std::optional<ArmMoveMode> mode) {
+    if (!std::isfinite(coords.x) || !std::isfinite(coords.y) || !std::isfinite(coords.z) ||
+        !std::isfinite(coords.rx) || !std::isfinite(coords.ry) || !std::isfinite(coords.rz)) {
+        return false;
+    }
+
+    ITransport* transport = nullptr;
+    std::string service;
+    ArmCoords clamped_coords;
+    int clamped_speed = 30;
+    ArmMoveMode active_mode = ArmMoveMode::Linear;
+    double timeout_sec = 2.0;
+
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        if (!transport_ || config_.command_mode != ArmCommandMode::Service ||
+            config_.set_coords_service.empty()) {
+            return false;
+        }
+        transport = transport_;
+        service = config_.set_coords_service;
+        clamped_coords = config_.coord_limits.clamp(coords);
+        const int raw_speed = (speed <= 0) ? config_.default_speed : speed;
+        clamped_speed = std::clamp(raw_speed, 1, 100);
+        active_mode = mode.value_or(config_.default_move_mode);
+        timeout_sec = config_.service_timeout_sec;
+    }
+
+    return transport->callArmSetCoords(
+        service, clamped_coords, clamped_speed, active_mode, timeout_sec);
+}
+
+std::optional<ArmCoords> ArmModule::getCoords() const {
+    ITransport* transport = nullptr;
+    std::string service;
+    double timeout_sec = 2.0;
+
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        if (!transport_ || config_.command_mode != ArmCommandMode::Service ||
+            config_.get_coords_service.empty()) {
+            return std::nullopt;
+        }
+        transport = transport_;
+        service = config_.get_coords_service;
+        timeout_sec = config_.service_timeout_sec;
+    }
+
+    return transport->callArmGetCoords(service, timeout_sec);
+}
+
+std::optional<std::array<double, 6>> ArmModule::getJointPositionsDeg() const {
+    ITransport* transport = nullptr;
+    ArmCommandMode mode = ArmCommandMode::Service;
+    std::string service;
+    double timeout_sec = 2.0;
+    std::optional<std::array<double, 6>> fallback;
+
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        transport = transport_;
+        mode = config_.command_mode;
+        service = config_.get_angles_service;
+        timeout_sec = config_.service_timeout_sec;
+        fallback = extractJointPositionsDegFromStateLocked();
+    }
+
+    if (mode == ArmCommandMode::Service && transport && !service.empty()) {
+        auto live = transport->callArmGetAngles(service, timeout_sec);
+        if (live.has_value()) {
+            return live;
+        }
+    }
+    return fallback;
+}
+
+void ArmModule::setCoordLimits(const ArmCoordLimits& limits) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    config_.coord_limits = limits;
+}
+
+ArmCoordLimits ArmModule::coordLimits() const {
+    std::lock_guard<std::mutex> lock(mutex_);
+    return config_.coord_limits;
+}
+
+ArmCommandMode ArmModule::commandMode() const {
+    std::lock_guard<std::mutex> lock(mutex_);
+    return config_.command_mode;
 }
 
 std::array<double, 6> ArmModule::targetJointPositions() const {

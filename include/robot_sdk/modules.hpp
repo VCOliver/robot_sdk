@@ -235,22 +235,42 @@ public:
  * @brief Command transport mode used by ArmModule.
  */
 enum class ArmCommandMode {
-    JointState,     /**< Physical myCobot 280 M5: publish 7-element JointState on joint_cmd_topic. */
+    Service,        /**< Physical myCobot 280 M5 (`listen_real_service`): ROS 2 services (/set_coords, /set_angles, ...). */
+    JointState,     /**< Physical myCobot 280 M5 (`slider_control`): publish 7-element JointState on joint_cmd_topic. */
     PerJointScalar  /**< Gazebo simulation: publish individual std_msgs/Float64 per joint and gripper. */
 };
 
 /**
  * @brief Configuration for the 6-DOF manipulator arm and adaptive gripper (myCobot 280 M5).
  *
- * Defaults target the physical myCobot 280 M5 on AgileX LIMO (`agx`), where
- * `mycobot_280 slider_control_adaptive_gripper` listens for 7-element
- * `sensor_msgs/msg/JointState` commands on `"/joint_states"`. For Gazebo
- * simulation (`limo_ppe`), call `ArmConfig::fromPrefix("/arm/joint")` which
+ * Defaults target the physical myCobot 280 M5 on AgileX LIMO (`agx`) running
+ * `mycobot_280 listen_real_service` (`ArmCommandMode::Service`), exposing
+ * `/set_coords`, `/get_coords`, `/set_angles`, `/get_angles`, and `/set_gripper`.
+ * Legacy slider control can select `ArmCommandMode::JointState`, and Gazebo
+ * simulation (`limo_ppe`) uses `ArmConfig::fromPrefix("/arm/joint")` which
  * configures `ArmCommandMode::PerJointScalar`.
  */
 struct ArmConfig {
-    /** @brief Command transport mode (JointState for physical agx, PerJointScalar for Gazebo). */
-    ArmCommandMode command_mode = ArmCommandMode::JointState;
+    /** @brief Command transport mode (Service for physical listen_real_service, JointState for slider_control, PerJointScalar for Gazebo). */
+    ArmCommandMode command_mode = ArmCommandMode::Service;
+    /** @brief Service name for Cartesian pose commands (ArmCommandMode::Service). */
+    std::string set_coords_service = "/set_coords";
+    /** @brief Service name for reading current Cartesian pose (ArmCommandMode::Service). */
+    std::string get_coords_service = "/get_coords";
+    /** @brief Service name for joint angle commands in degrees (ArmCommandMode::Service). */
+    std::string set_angles_service = "/set_angles";
+    /** @brief Service name for reading current joint angles in degrees (ArmCommandMode::Service). */
+    std::string get_angles_service = "/get_angles";
+    /** @brief Service name for adaptive gripper open/close commands (ArmCommandMode::Service). */
+    std::string set_gripper_service = "/set_gripper";
+    /** @brief Default motion speed in [1, 100] used in ArmCommandMode::Service. */
+    int default_speed = 30;
+    /** @brief Default Cartesian interpolation mode (Linear or Angular) used in ArmCommandMode::Service. */
+    ArmMoveMode default_move_mode = ArmMoveMode::Linear;
+    /** @brief Timeout in seconds for arm service discovery and response in ArmCommandMode::Service. */
+    double service_timeout_sec = 2.0;
+    /** @brief Workspace safety bounds for Cartesian commands (myCobot 280 M5 defaults). */
+    ArmCoordLimits coord_limits;
     /** @brief JointState command topic used in ArmCommandMode::JointState. */
     std::string joint_cmd_topic = "/joint_states";
     /** @brief Ordered joint names [J1..J6, gripper] published in ArmCommandMode::JointState. */
@@ -333,12 +353,12 @@ struct ArmConfig {
 /**
  * @brief 6-DOF manipulator arm + adaptive gripper module.
  *
- * Supports both physical myCobot 280 M5 (`ArmCommandMode::JointState`,
- * publishing a complete 7-element `[J1..J6, gripper]` JointState so joint moves
- * preserve the gripper and gripper moves preserve the joints) and Gazebo
- * simulation (`ArmCommandMode::PerJointScalar`). All joint and gripper commands
- * are safety-clamped, and neither `detach()` nor `~ArmModule()` publishes any
- * motion command (the arm holds its current position on exit).
+ * Supports physical myCobot 280 M5 via ROS 2 services (`ArmCommandMode::Service`,
+ * enabling both Cartesian end-effector control and joint-space commands),
+ * legacy slider JointState mode (`ArmCommandMode::JointState`), and Gazebo
+ * simulation (`ArmCommandMode::PerJointScalar`). All coordinate, joint, and
+ * gripper commands are safety-clamped, and neither `detach()` nor `~ArmModule()`
+ * issues any motion command (the arm holds its current position on exit).
  */
 class ArmModule : public IModule {
 public:
@@ -442,6 +462,53 @@ public:
     void setJointLimitDeg(std::size_t joint_index, double min_deg, double max_deg);
 
     /**
+     * @brief Command clamped Cartesian end-effector coordinates (mm and degrees) in Service mode.
+     *
+     * Clamps @p coords against the active ArmCoordLimits before sending the
+     * SetCoords service request. Returns false in non-Service modes, when
+     * detached, or if any coordinate field is non-finite.
+     *
+     * @param coords Target end-effector pose (x, y, z in mm; rx, ry, rz in deg).
+     * @param speed Motion speed in [1, 100], or <= 0 to use `config().default_speed`.
+     * @param mode Trajectory interpolation mode, or std::nullopt to use `config().default_move_mode`.
+     * @return True if the SetCoords service call succeeded, false otherwise.
+     */
+    bool setCoords(
+        const ArmCoords& coords,
+        int speed = -1,
+        std::optional<ArmMoveMode> mode = std::nullopt);
+
+    /**
+     * @brief Query the current Cartesian end-effector pose via GetCoords in Service mode.
+     * @return Current ArmCoords in mm/deg on success, otherwise std::nullopt.
+     */
+    std::optional<ArmCoords> getCoords() const;
+
+    /**
+     * @brief Query current joint angles in degrees via GetAngles (Service mode) or JointState fallback.
+     * @return Array of 6 joint angles in degrees if available, otherwise std::nullopt.
+     */
+    std::optional<std::array<double, 6>> getJointPositionsDeg() const;
+
+    /**
+     * @brief Update runtime Cartesian workspace safety bounds.
+     * @param limits New workspace limits for clamping Cartesian commands.
+     */
+    void setCoordLimits(const ArmCoordLimits& limits);
+
+    /**
+     * @brief Return the active Cartesian workspace safety bounds.
+     * @return Current ArmCoordLimits copy.
+     */
+    ArmCoordLimits coordLimits() const;
+
+    /**
+     * @brief Return the active arm command transport mode.
+     * @return Configured ArmCommandMode enum value.
+     */
+    ArmCommandMode commandMode() const;
+
+    /**
      * @brief Return the last commanded target angles (in radians) for all 6 arm joints.
      * @return Array of 6 clamped joint target angles in radians.
      */
@@ -473,6 +540,8 @@ public:
 
 private:
     JointState buildJointStateLocked() const;
+    std::array<double, 6> buildAnglesDegLocked() const;
+    std::optional<std::array<double, 6>> extractJointPositionsDegFromStateLocked() const;
 
     ArmConfig config_;
     ITransport* transport_ = nullptr;

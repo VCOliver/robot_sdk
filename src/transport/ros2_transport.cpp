@@ -11,8 +11,10 @@
 #include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <cmath>
 #include <condition_variable>
 #include <csignal>
+#include <future>
 #include <memory>
 #include <mutex>
 #include <stdexcept>
@@ -38,6 +40,14 @@
 
 #if defined(ROBOT_SDK_HAS_LIMO_MSGS) && ROBOT_SDK_HAS_LIMO_MSGS
 #include <limo_msgs/msg/limo_status.hpp>
+#endif
+
+#if defined(ROBOT_SDK_HAS_MYCOBOT_INTERFACES) && ROBOT_SDK_HAS_MYCOBOT_INTERFACES
+#include <mycobot_interfaces/srv/get_angles.hpp>
+#include <mycobot_interfaces/srv/get_coords.hpp>
+#include <mycobot_interfaces/srv/gripper_status.hpp>
+#include <mycobot_interfaces/srv/set_angles.hpp>
+#include <mycobot_interfaces/srv/set_coords.hpp>
 #endif
 
 namespace robot_sdk {
@@ -312,6 +322,172 @@ struct Ros2Transport::Impl {
         }
     }
 
+#if defined(ROBOT_SDK_HAS_MYCOBOT_INTERFACES) && ROBOT_SDK_HAS_MYCOBOT_INTERFACES
+    template <typename SrvT>
+    typename rclcpp::Client<SrvT>::SharedPtr getOrCreateClient(
+        std::unordered_map<std::string, typename rclcpp::Client<SrvT>::SharedPtr>& cache,
+        const std::string& service) {
+        std::lock_guard<std::mutex> lock(pub_mutex_);
+        if (!node_ || !rclcpp::ok() || shutdown_requested_.load(std::memory_order_acquire)) {
+            return nullptr;
+        }
+        auto it = cache.find(service);
+        if (it != cache.end()) {
+            return it->second;
+        }
+        auto client = node_->create_client<SrvT>(service);
+        cache.emplace(service, client);
+        return client;
+    }
+
+    template <typename SrvT>
+    typename SrvT::Response::SharedPtr callService(
+        std::unordered_map<std::string, typename rclcpp::Client<SrvT>::SharedPtr>& cache,
+        const std::string& service,
+        const typename SrvT::Request::SharedPtr& req,
+        double timeout_sec) {
+        if (service.empty() || !req || !std::isfinite(timeout_sec)) {
+            return nullptr;
+        }
+        auto client = getOrCreateClient<SrvT>(cache, service);
+        if (!client) {
+            return nullptr;
+        }
+
+        const auto budget = std::chrono::duration_cast<std::chrono::steady_clock::duration>(
+            std::chrono::duration<double>(std::max(0.0, timeout_sec)));
+        const auto deadline = std::chrono::steady_clock::now() + budget;
+
+        while (!client->wait_for_service(std::chrono::milliseconds(50))) {
+            if (!rclcpp::ok() || shutdown_requested_.load(std::memory_order_acquire)) {
+                return nullptr;
+            }
+            if (std::chrono::steady_clock::now() >= deadline) {
+                return nullptr;
+            }
+        }
+
+        auto fut = client->async_send_request(req);
+        while (true) {
+            if (!rclcpp::ok() || shutdown_requested_.load(std::memory_order_acquire)) {
+                return nullptr;
+            }
+            const auto now = std::chrono::steady_clock::now();
+            if (now >= deadline) {
+                if (fut.wait_for(std::chrono::milliseconds(0)) == std::future_status::ready) {
+                    return fut.get();
+                }
+                return nullptr;
+            }
+            const auto slice = std::min(
+                deadline - now,
+                std::chrono::duration_cast<std::chrono::steady_clock::duration>(
+                    std::chrono::milliseconds(50)));
+            if (fut.wait_for(slice) == std::future_status::ready) {
+                return fut.get();
+            }
+        }
+    }
+
+    bool callArmSetCoords(
+        const std::string& service,
+        const ArmCoords& coords,
+        int speed,
+        ArmMoveMode mode,
+        double timeout_sec) {
+        auto req = std::make_shared<mycobot_interfaces::srv::SetCoords::Request>();
+        req->x = static_cast<float>(coords.x);
+        req->y = static_cast<float>(coords.y);
+        req->z = static_cast<float>(coords.z);
+        req->rx = static_cast<float>(coords.rx);
+        req->ry = static_cast<float>(coords.ry);
+        req->rz = static_cast<float>(coords.rz);
+        req->speed = static_cast<int8_t>(std::clamp(speed, 1, 100));
+        req->model = static_cast<int8_t>(mode == ArmMoveMode::Linear ? 1 : 0);
+
+        auto resp = callService<mycobot_interfaces::srv::SetCoords>(
+            set_coords_clients_, service, req, timeout_sec);
+        return resp && resp->flag;
+    }
+
+    std::optional<ArmCoords> callArmGetCoords(
+        const std::string& service,
+        double timeout_sec) {
+        auto req = std::make_shared<mycobot_interfaces::srv::GetCoords::Request>();
+        auto resp = callService<mycobot_interfaces::srv::GetCoords>(
+            get_coords_clients_, service, req, timeout_sec);
+        if (!resp) {
+            return std::nullopt;
+        }
+        if (!std::isfinite(resp->x) || !std::isfinite(resp->y) || !std::isfinite(resp->z) ||
+            !std::isfinite(resp->rx) || !std::isfinite(resp->ry) || !std::isfinite(resp->rz)) {
+            return std::nullopt;
+        }
+        return ArmCoords{
+            static_cast<double>(resp->x),
+            static_cast<double>(resp->y),
+            static_cast<double>(resp->z),
+            static_cast<double>(resp->rx),
+            static_cast<double>(resp->ry),
+            static_cast<double>(resp->rz)
+        };
+    }
+
+    bool callArmSetAngles(
+        const std::string& service,
+        const std::array<double, 6>& angles_deg,
+        int speed,
+        double timeout_sec) {
+        auto req = std::make_shared<mycobot_interfaces::srv::SetAngles::Request>();
+        req->joint_1 = static_cast<float>(angles_deg[0]);
+        req->joint_2 = static_cast<float>(angles_deg[1]);
+        req->joint_3 = static_cast<float>(angles_deg[2]);
+        req->joint_4 = static_cast<float>(angles_deg[3]);
+        req->joint_5 = static_cast<float>(angles_deg[4]);
+        req->joint_6 = static_cast<float>(angles_deg[5]);
+        req->speed = static_cast<int8_t>(std::clamp(speed, 1, 100));
+
+        auto resp = callService<mycobot_interfaces::srv::SetAngles>(
+            set_angles_clients_, service, req, timeout_sec);
+        return resp && resp->flag;
+    }
+
+    std::optional<std::array<double, 6>> callArmGetAngles(
+        const std::string& service,
+        double timeout_sec) {
+        auto req = std::make_shared<mycobot_interfaces::srv::GetAngles::Request>();
+        auto resp = callService<mycobot_interfaces::srv::GetAngles>(
+            get_angles_clients_, service, req, timeout_sec);
+        if (!resp) {
+            return std::nullopt;
+        }
+        if (!std::isfinite(resp->joint_1) || !std::isfinite(resp->joint_2) ||
+            !std::isfinite(resp->joint_3) || !std::isfinite(resp->joint_4) ||
+            !std::isfinite(resp->joint_5) || !std::isfinite(resp->joint_6)) {
+            return std::nullopt;
+        }
+        return std::array<double, 6>{
+            static_cast<double>(resp->joint_1),
+            static_cast<double>(resp->joint_2),
+            static_cast<double>(resp->joint_3),
+            static_cast<double>(resp->joint_4),
+            static_cast<double>(resp->joint_5),
+            static_cast<double>(resp->joint_6)
+        };
+    }
+
+    bool callArmSetGripper(
+        const std::string& service,
+        bool open,
+        double timeout_sec) {
+        auto req = std::make_shared<mycobot_interfaces::srv::GripperStatus::Request>();
+        req->status = open;
+        auto resp = callService<mycobot_interfaces::srv::GripperStatus>(
+            set_gripper_clients_, service, req, timeout_sec);
+        return resp && resp->flag;
+    }
+#endif
+
     SubscriptionHandle registerSub(
         const std::shared_ptr<SubscriptionStore>& store,
         SubscriptionId id,
@@ -459,6 +635,14 @@ struct Ros2Transport::Impl {
     std::unordered_map<std::string, rclcpp::Publisher<geometry_msgs::msg::Vector3>::SharedPtr> vector3_pubs_;
     std::unordered_map<std::string, rclcpp::Publisher<sensor_msgs::msg::JointState>::SharedPtr> joint_state_pubs_;
 
+#if defined(ROBOT_SDK_HAS_MYCOBOT_INTERFACES) && ROBOT_SDK_HAS_MYCOBOT_INTERFACES
+    std::unordered_map<std::string, rclcpp::Client<mycobot_interfaces::srv::SetCoords>::SharedPtr> set_coords_clients_;
+    std::unordered_map<std::string, rclcpp::Client<mycobot_interfaces::srv::GetCoords>::SharedPtr> get_coords_clients_;
+    std::unordered_map<std::string, rclcpp::Client<mycobot_interfaces::srv::SetAngles>::SharedPtr> set_angles_clients_;
+    std::unordered_map<std::string, rclcpp::Client<mycobot_interfaces::srv::GetAngles>::SharedPtr> get_angles_clients_;
+    std::unordered_map<std::string, rclcpp::Client<mycobot_interfaces::srv::GripperStatus>::SharedPtr> set_gripper_clients_;
+#endif
+
     std::shared_ptr<SubscriptionStore> sub_store_;
 
     std::mutex stop_dispatch_mutex_;
@@ -597,6 +781,13 @@ private:
             string_pubs_.clear();
             vector3_pubs_.clear();
             joint_state_pubs_.clear();
+#if defined(ROBOT_SDK_HAS_MYCOBOT_INTERFACES) && ROBOT_SDK_HAS_MYCOBOT_INTERFACES
+            set_coords_clients_.clear();
+            get_coords_clients_.clear();
+            set_angles_clients_.clear();
+            get_angles_clients_.clear();
+            set_gripper_clients_.clear();
+#endif
             local_node = std::move(node_);
         }
 
@@ -681,6 +872,78 @@ void Ros2Transport::publishVector3(const std::string& topic, const Vec3& value) 
 
 void Ros2Transport::publishJointState(const std::string& topic, const JointState& msg) {
     impl_->publishJointState(topic, msg);
+}
+
+bool Ros2Transport::callArmSetCoords(
+    const std::string& service,
+    const ArmCoords& coords,
+    int speed,
+    ArmMoveMode mode,
+    double timeout_sec) {
+#if defined(ROBOT_SDK_HAS_MYCOBOT_INTERFACES) && ROBOT_SDK_HAS_MYCOBOT_INTERFACES
+    return impl_->callArmSetCoords(service, coords, speed, mode, timeout_sec);
+#else
+    (void)service;
+    (void)coords;
+    (void)speed;
+    (void)mode;
+    (void)timeout_sec;
+    return false;
+#endif
+}
+
+std::optional<ArmCoords> Ros2Transport::callArmGetCoords(
+    const std::string& service,
+    double timeout_sec) {
+#if defined(ROBOT_SDK_HAS_MYCOBOT_INTERFACES) && ROBOT_SDK_HAS_MYCOBOT_INTERFACES
+    return impl_->callArmGetCoords(service, timeout_sec);
+#else
+    (void)service;
+    (void)timeout_sec;
+    return std::nullopt;
+#endif
+}
+
+bool Ros2Transport::callArmSetAngles(
+    const std::string& service,
+    const std::array<double, 6>& angles_deg,
+    int speed,
+    double timeout_sec) {
+#if defined(ROBOT_SDK_HAS_MYCOBOT_INTERFACES) && ROBOT_SDK_HAS_MYCOBOT_INTERFACES
+    return impl_->callArmSetAngles(service, angles_deg, speed, timeout_sec);
+#else
+    (void)service;
+    (void)angles_deg;
+    (void)speed;
+    (void)timeout_sec;
+    return false;
+#endif
+}
+
+std::optional<std::array<double, 6>> Ros2Transport::callArmGetAngles(
+    const std::string& service,
+    double timeout_sec) {
+#if defined(ROBOT_SDK_HAS_MYCOBOT_INTERFACES) && ROBOT_SDK_HAS_MYCOBOT_INTERFACES
+    return impl_->callArmGetAngles(service, timeout_sec);
+#else
+    (void)service;
+    (void)timeout_sec;
+    return std::nullopt;
+#endif
+}
+
+bool Ros2Transport::callArmSetGripper(
+    const std::string& service,
+    bool open,
+    double timeout_sec) {
+#if defined(ROBOT_SDK_HAS_MYCOBOT_INTERFACES) && ROBOT_SDK_HAS_MYCOBOT_INTERFACES
+    return impl_->callArmSetGripper(service, open, timeout_sec);
+#else
+    (void)service;
+    (void)open;
+    (void)timeout_sec;
+    return false;
+#endif
 }
 
 SubscriptionHandle Ros2Transport::subscribeOdometry(

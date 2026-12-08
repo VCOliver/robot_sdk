@@ -6,6 +6,7 @@
 #include <robot_sdk/transport.hpp>
 
 #include <algorithm>
+#include <cmath>
 #include <mutex>
 #include <utility>
 #include <vector>
@@ -110,6 +111,87 @@ void MockTransport::publishVector3(const std::string& topic, const Vec3& value) 
 
 void MockTransport::publishJointState(const std::string& topic, const JointState& msg) {
     recordMessage(mutex_, joint_state_history_, topic, msg);
+}
+
+// -----------------------------------------------------------------------------
+// Arm Service Calls
+// -----------------------------------------------------------------------------
+
+bool MockTransport::callArmSetCoords(
+    const std::string& service,
+    const ArmCoords& coords,
+    int speed,
+    ArmMoveMode mode,
+    double timeout_sec) {
+    (void)speed;
+    (void)mode;
+    (void)timeout_sec;
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (!arm_service_available_ || service.empty()) {
+        return false;
+    }
+    arm_coords_history_[service].push_back(coords);
+    return true;
+}
+
+std::optional<ArmCoords> MockTransport::callArmGetCoords(
+    const std::string& service,
+    double timeout_sec) {
+    (void)timeout_sec;
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (!arm_service_available_ || service.empty() || !mock_arm_coords_.has_value()) {
+        return std::nullopt;
+    }
+    const ArmCoords& c = *mock_arm_coords_;
+    if (!std::isfinite(c.x) || !std::isfinite(c.y) || !std::isfinite(c.z) ||
+        !std::isfinite(c.rx) || !std::isfinite(c.ry) || !std::isfinite(c.rz)) {
+        return std::nullopt;
+    }
+    return c;
+}
+
+bool MockTransport::callArmSetAngles(
+    const std::string& service,
+    const std::array<double, 6>& angles_deg,
+    int speed,
+    double timeout_sec) {
+    (void)speed;
+    (void)timeout_sec;
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (!arm_service_available_ || service.empty()) {
+        return false;
+    }
+    arm_angles_deg_history_[service].push_back(angles_deg);
+    return true;
+}
+
+std::optional<std::array<double, 6>> MockTransport::callArmGetAngles(
+    const std::string& service,
+    double timeout_sec) {
+    (void)timeout_sec;
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (!arm_service_available_ || service.empty() || !mock_arm_angles_deg_.has_value()) {
+        return std::nullopt;
+    }
+    for (double a : *mock_arm_angles_deg_) {
+        if (!std::isfinite(a)) {
+            return std::nullopt;
+        }
+    }
+    return mock_arm_angles_deg_;
+}
+
+bool MockTransport::callArmSetGripper(
+    const std::string& service,
+    bool open,
+    double timeout_sec) {
+    (void)timeout_sec;
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (!arm_service_available_ || service.empty()) {
+        return false;
+    }
+    arm_gripper_history_[service].push_back(open);
+    return true;
 }
 
 // -----------------------------------------------------------------------------
@@ -274,6 +356,38 @@ std::vector<JointState> MockTransport::jointStateHistory(const std::string& topi
     return getMessageHistory<decltype(joint_state_history_), JointState>(mutex_, joint_state_history_, topic);
 }
 
+void MockTransport::setMockArmCoords(const ArmCoords& coords) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    mock_arm_coords_ = coords;
+}
+
+void MockTransport::setMockArmAnglesDeg(const std::array<double, 6>& angles_deg) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    mock_arm_angles_deg_ = angles_deg;
+}
+
+void MockTransport::setArmServiceAvailable(bool available) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    arm_service_available_ = available;
+}
+
+std::optional<ArmCoords> MockTransport::lastArmCoords(const std::string& service) const {
+    return getLastMessage<decltype(arm_coords_history_), ArmCoords>(mutex_, arm_coords_history_, service);
+}
+
+std::vector<ArmCoords> MockTransport::armCoordsHistory(const std::string& service) const {
+    return getMessageHistory<decltype(arm_coords_history_), ArmCoords>(mutex_, arm_coords_history_, service);
+}
+
+std::optional<std::array<double, 6>> MockTransport::lastArmAnglesDeg(const std::string& service) const {
+    return getLastMessage<decltype(arm_angles_deg_history_), std::array<double, 6>>(
+        mutex_, arm_angles_deg_history_, service);
+}
+
+std::optional<bool> MockTransport::lastArmGripperOpen(const std::string& service) const {
+    return getLastMessage<decltype(arm_gripper_history_), bool>(mutex_, arm_gripper_history_, service);
+}
+
 void MockTransport::simulateShutdown() {
     requestStopAll();
 }
@@ -290,6 +404,13 @@ void MockTransport::reset() {
     string_history_.clear();
     vector3_history_.clear();
     joint_state_history_.clear();
+
+    arm_service_available_ = true;
+    mock_arm_coords_.reset();
+    mock_arm_angles_deg_.reset();
+    arm_coords_history_.clear();
+    arm_angles_deg_history_.clear();
+    arm_gripper_history_.clear();
 
     odom_subs_.clear();
     scan_subs_.clear();
