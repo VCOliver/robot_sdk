@@ -131,6 +131,7 @@ All examples are built into `build/` when `BUILD_EXAMPLES=ON` (enabled by defaul
 | `teleop_demo` | `examples/teleop_demo.cpp` | Interactive keyboard teleoperation with live odometry/sensor readout (LIMO default, `--sim`, `--bluerov2`, `--strafe`, `--fr`). |
 | `arm_demo` | `examples/arm_demo.cpp` | Gentle myCobot 280 M5 sequence: `ArmCommandMode::Service` Cartesian coords default (`--coords`), optional `--joints` (Joint 2 locked at `0°`), `--sim`, or `--slider`, plus gripper cycle. |
 | `arm_teleop_demo` | `examples/arm_teleop_demo.cpp` | Interactive myCobot 280 M5 & gripper teleop: Cartesian coords default with live `m` toggle (`Coords <-> Joints`), `--joints`, `--fr` AZERTY, `--sim`, `--slider`, `--lock-j2`. |
+| `drive_and_grab_demo` | `examples/drive_and_grab_demo.cpp` | End-to-end mobile manipulation: drives LIMO from start `(0, 0)` to `(x, y)` and moves the myCobot arm to `(arm_x, arm_y, arm_z)` to grab an object (`--base-x`, `--base-y`, `--arm-x`, `--arm-y`, `--arm-z`, `--absolute`, `--sim`). |
 | `external_extension_demo` | `examples/external_extension_demo.cpp` | Demonstrates custom `IRobot`, `RobotFactory::registerRobot`, and custom `SensorModule<T>` extension patterns. |
 
 ---
