@@ -462,16 +462,44 @@ public:
     void setJointLimitDeg(std::size_t joint_index, double min_deg, double max_deg);
 
     /**
-     * @brief Command clamped Cartesian end-effector coordinates (mm and degrees) in Service mode.
+     * @brief Validate Cartesian coordinates against the active bounding box and spherical reach.
      *
-     * Clamps @p coords against the active ArmCoordLimits before sending the
-     * SetCoords service request. Returns false in non-Service modes, when
-     * detached, or if any coordinate field is non-finite.
+     * Returns std::nullopt when @p coords is finite, inside ArmCoordLimits box bounds,
+     * and within `max_reach_mm` of the shoulder. Otherwise returns a human-readable
+     * explanation of why the target is out of bounds/reach.
+     *
+     * @param coords Candidate end-effector coordinates (mm and degrees).
+     * @return std::nullopt if reachable, or a descriptive error message if rejected.
+     */
+    std::optional<std::string> validateCoords(const ArmCoords& coords) const;
+
+    /**
+     * @brief Check whether @p coords is within the active bounding box and spherical reach.
+     * @param coords Candidate end-effector coordinates (mm and degrees).
+     * @return True if valid and reachable, false otherwise.
+     */
+    bool isCoordsReachable(const ArmCoords& coords) const;
+
+    /**
+     * @brief Return the human-readable error message from the most recent setCoords() call.
+     *
+     * Empty string when the last setCoords() call succeeded.
+     *
+     * @return Error description from the last failed setCoords() call, or empty string.
+     */
+    std::string lastError() const;
+
+    /**
+     * @brief Command Cartesian end-effector coordinates (mm and degrees) in Service mode.
+     *
+     * Validates @p coords against the active ArmCoordLimits (box bounds and spherical reach).
+     * If out of bounds/reach, rejects the command without sending anything to ROS 2,
+     * records the reason in lastError(), and returns false.
      *
      * @param coords Target end-effector pose (x, y, z in mm; rx, ry, rz in deg).
      * @param speed Motion speed in [1, 100], or <= 0 to use `config().default_speed`.
      * @param mode Trajectory interpolation mode, or std::nullopt to use `config().default_move_mode`.
-     * @return True if the SetCoords service call succeeded, false otherwise.
+     * @return True if valid and the SetCoords service call succeeded, false otherwise.
      */
     bool setCoords(
         const ArmCoords& coords,
@@ -550,6 +578,7 @@ private:
     std::optional<JointState> latest_state_;
     std::array<double, 6> target_joints_rad_{0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
     double target_gripper_rad_ = 0.0;
+    std::string last_error_;
 };
 
 } // namespace robot_sdk

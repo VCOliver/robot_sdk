@@ -7,7 +7,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iomanip>
 #include <mutex>
+#include <sstream>
 #include <utility>
 
 namespace robot_sdk {
@@ -430,39 +432,113 @@ void ArmModule::setJointLimitDeg(std::size_t joint_index, double min_deg, double
     applyJointLimit(config_, joint_index, min_deg * kDegToRad, max_deg * kDegToRad);
 }
 
+namespace {
+
+std::optional<std::string> validateCoordsWithLimits(
+    const ArmCoords& coords,
+    const ArmCoordLimits& limits) {
+    if (!std::isfinite(coords.x) || !std::isfinite(coords.y) || !std::isfinite(coords.z) ||
+        !std::isfinite(coords.rx) || !std::isfinite(coords.ry) || !std::isfinite(coords.rz)) {
+        return std::string("Coordinates contain non-finite (NaN/Inf) values.");
+    }
+
+    auto check_axis = [](const char* name, double val, double a, double b, const char* unit)
+        -> std::optional<std::string> {
+        const double lo = std::min(a, b);
+        const double hi = std::max(a, b);
+        if (val < lo || val > hi) {
+            std::ostringstream oss;
+            oss << std::fixed << std::setprecision(1)
+                << name << "=" << val << " " << unit
+                << " out of bounds [" << lo << ", " << hi << "] " << unit;
+            return oss.str();
+        }
+        return std::nullopt;
+    };
+
+    if (auto err = check_axis("x", coords.x, limits.x_min, limits.x_max, "mm")) { return err; }
+    if (auto err = check_axis("y", coords.y, limits.y_min, limits.y_max, "mm")) { return err; }
+    if (auto err = check_axis("z", coords.z, limits.z_min, limits.z_max, "mm")) { return err; }
+    if (auto err = check_axis("rx", coords.rx, limits.rx_min, limits.rx_max, "deg")) { return err; }
+    if (auto err = check_axis("ry", coords.ry, limits.ry_min, limits.ry_max, "deg")) { return err; }
+    if (auto err = check_axis("rz", coords.rz, limits.rz_min, limits.rz_max, "deg")) { return err; }
+
+    if (limits.max_reach_mm > 0.0) {
+        const double dist = limits.distanceFromShoulder(coords);
+        if (dist > limits.max_reach_mm) {
+            std::ostringstream oss;
+            oss << std::fixed << std::setprecision(1)
+                << "Target exceeds arm spherical reach: distance from shoulder is "
+                << dist << " mm (max " << limits.max_reach_mm << " mm)";
+            return oss.str();
+        }
+    }
+    return std::nullopt;
+}
+
+} // namespace
+
+std::optional<std::string> ArmModule::validateCoords(const ArmCoords& coords) const {
+    ArmCoordLimits limits;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        limits = config_.coord_limits;
+    }
+    return validateCoordsWithLimits(coords, limits);
+}
+
+bool ArmModule::isCoordsReachable(const ArmCoords& coords) const {
+    return !validateCoords(coords).has_value();
+}
+
+std::string ArmModule::lastError() const {
+    std::lock_guard<std::mutex> lock(mutex_);
+    return last_error_;
+}
+
 bool ArmModule::setCoords(
     const ArmCoords& coords,
     int speed,
     std::optional<ArmMoveMode> mode) {
-    if (!std::isfinite(coords.x) || !std::isfinite(coords.y) || !std::isfinite(coords.z) ||
-        !std::isfinite(coords.rx) || !std::isfinite(coords.ry) || !std::isfinite(coords.rz)) {
-        return false;
-    }
-
     ITransport* transport = nullptr;
     std::string service;
-    ArmCoords clamped_coords;
     int clamped_speed = 30;
     ArmMoveMode active_mode = ArmMoveMode::Linear;
     double timeout_sec = 2.0;
 
     {
         std::lock_guard<std::mutex> lock(mutex_);
-        if (!transport_ || config_.command_mode != ArmCommandMode::Service ||
-            config_.set_coords_service.empty()) {
+        if (auto err = validateCoordsWithLimits(coords, config_.coord_limits)) {
+            last_error_ = *err;
+            return false;
+        }
+        if (!transport_) {
+            last_error_ = "ArmModule is not attached to a transport.";
+            return false;
+        }
+        if (config_.command_mode != ArmCommandMode::Service) {
+            last_error_ = "setCoords() is only supported in ArmCommandMode::Service.";
+            return false;
+        }
+        if (config_.set_coords_service.empty()) {
+            last_error_ = "set_coords_service is not configured.";
             return false;
         }
         transport = transport_;
         service = config_.set_coords_service;
-        clamped_coords = config_.coord_limits.clamp(coords);
         const int raw_speed = (speed <= 0) ? config_.default_speed : speed;
         clamped_speed = std::clamp(raw_speed, 1, 100);
         active_mode = mode.value_or(config_.default_move_mode);
         timeout_sec = config_.service_timeout_sec;
     }
 
-    return transport->callArmSetCoords(
-        service, clamped_coords, clamped_speed, active_mode, timeout_sec);
+    const bool ok = transport->callArmSetCoords(
+        service, coords, clamped_speed, active_mode, timeout_sec);
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        last_error_ = ok ? std::string{} : "SetCoords ROS 2 service call failed or timed out.";
+    }
+    return ok;
 }
 
 std::optional<ArmCoords> ArmModule::getCoords() const {
