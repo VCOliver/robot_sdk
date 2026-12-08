@@ -116,16 +116,24 @@ bool runGripperCycle(robot_sdk::ArmModule& arm, const robot_sdk::ITransport& tra
 int runCoordsDemo(robot_sdk::ArmModule& arm, const robot_sdk::ITransport& transport) {
     constexpr int kGentleSpeed = 25;
 
-    // 1. Move to upright home pose so starting coordinates are safe and predictable
-    std::cout << "[1/5] Moving to upright home pose {0, 0, 0, 0, 0, 0} deg...\n";
+    // 1. Move to upright home pose, then to a gentle non-singular working pose (J2 = 0 deg)
+    //    well inside pymycobot's Z <= 412.67 mm and 280 mm reach envelope before Cartesian moves.
+    std::cout << "[1/6] Moving to upright home pose {0, 0, 0, 0, 0, 0} deg...\n";
     arm.goHome();
     if (!sleepWithShutdownCheck(transport, std::chrono::milliseconds(2000))) {
         std::cout << "\nInterrupted by signal — holding current arm position.\n";
         return 0;
     }
 
-    // 2. Query current end-effector Cartesian coordinates via GetCoords
-    std::cout << "[2/5] Reading current Cartesian coordinates via /get_coords...\n";
+    std::cout << "[2/6] Moving to gentle working pose {0, 0, -45, 45, 0, 0} deg (J2 = 0)...\n";
+    arm.setJointPositionsDeg({0.0, 0.0, -45.0, 45.0, 0.0, 0.0});
+    if (!sleepWithShutdownCheck(transport, std::chrono::milliseconds(2000))) {
+        std::cout << "\nInterrupted by signal — holding current arm position.\n";
+        return 0;
+    }
+
+    // 3. Query current end-effector Cartesian coordinates via GetCoords
+    std::cout << "[3/6] Reading current Cartesian coordinates via /get_coords...\n";
     const auto start = arm.getCoords();
     if (!start.has_value()) {
         std::cerr << "Error: Could not read arm coordinates from /get_coords.\n"
@@ -140,10 +148,10 @@ int runCoordsDemo(robot_sdk::ArmModule& arm, const robot_sdk::ITransport& transp
         return 0;
     }
 
-    // 3. Small, gentle Linear Cartesian offsets from start
+    // 4. Small, gentle Linear Cartesian offsets from start
     robot_sdk::ArmCoords target = *start;
 
-    std::cout << "[3/5] Applying gentle Linear Cartesian offsets (speed=" << kGentleSpeed << ")...\n";
+    std::cout << "[4/6] Applying gentle Linear Cartesian offsets (speed=" << kGentleSpeed << ")...\n";
     target.x = start->x + 20.0;
     printCoords("  -> +20 mm X:", target);
     if (!arm.setCoords(target, kGentleSpeed, robot_sdk::ArmMoveMode::Linear)) {
@@ -174,19 +182,19 @@ int runCoordsDemo(robot_sdk::ArmModule& arm, const robot_sdk::ITransport& transp
         return 0;
     }
 
-    // 4. Gentle gripper cycle
-    std::cout << "[4/5] Testing gripper: open -> close -> open...\n";
+    // 5. Gentle gripper cycle
+    std::cout << "[5/6] Testing gripper: open -> close -> open...\n";
     if (!runGripperCycle(arm, transport)) {
         std::cout << "\nInterrupted by signal — holding current arm position.\n";
         return 0;
     }
 
-    // 5. Return straight up via goHome()
+    // 6. Return straight up via goHome()
     if (transport.isShutdownRequested()) {
         std::cout << "\nInterrupted by signal — holding current arm position.\n";
         return 0;
     }
-    std::cout << "[5/5] Returning straight up via goHome()...\n";
+    std::cout << "[6/6] Returning straight up via goHome()...\n";
     arm.goHome();
     if (!sleepWithShutdownCheck(transport, std::chrono::milliseconds(1500))) {
         std::cout << "\nInterrupted by signal — holding current arm position.\n";
