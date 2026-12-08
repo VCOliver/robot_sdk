@@ -345,8 +345,8 @@ struct ArmCoordLimits {
     double x_max = 280.0;   /**< Maximum X coordinate in millimeters. */
     double y_min = -280.0;  /**< Minimum Y coordinate in millimeters. */
     double y_max = 280.0;   /**< Maximum Y coordinate in millimeters. */
-    double z_min = -15.0;   /**< Minimum Z coordinate in millimeters. */
-    double z_max = 415.0;   /**< Maximum Z coordinate in millimeters. */
+    double z_min = -15.0;   /**< Minimum Z coordinate in millimeters (floor/chassis clearance). */
+    double z_max = 412.0;   /**< Maximum Z coordinate in millimeters (pymycobot hard limit is 412.67). */
     double rx_min = -180.0; /**< Minimum roll angle rx in degrees. */
     double rx_max = 180.0;  /**< Maximum roll angle rx in degrees. */
     double ry_min = -180.0; /**< Minimum pitch angle ry in degrees. */
