@@ -2,12 +2,13 @@
  * @file arm_demo.cpp
  * @brief Gentle myCobot 280 M5 manipulator & gripper demo using robot_sdk (zero ROS 2 headers).
  *
- * Demonstrates attaching ArmModule via LimoConfig, locking Joint 2 at 0 deg as a
- * safety limit to prevent chassis collisions, smoothly interpolating small steps
- * between poses, cycling the adaptive gripper, and holding position on Ctrl+C.
+ * Defaults to physical AgileX LIMO (`agx`) in ArmCommandMode::Service using
+ * Cartesian coordinate control (`getCoords`/`setCoords`). Optional flags select
+ * joint-space mode (`--joints`), legacy slider mode (`--slider`), or Gazebo
+ * simulation (`--sim`). Holds the current arm position on exit or Ctrl+C.
  *
  * Usage:
- *   ./arm_demo [--sim] [--help]
+ *   ./arm_demo [--coords] [--joints] [--sim] [--slider] [--help]
  */
 
 #include <array>
@@ -23,11 +24,12 @@
 namespace {
 
 void printUsage(const char* prog) {
-    std::cout << "Usage: " << prog << " [--sim] [--help]\n"
-              << "  (default)  Physical AgileX LIMO + myCobot 280 M5 "
-                 "(ArmCommandMode::JointState on /joint_states)\n"
-              << "  --sim      Gazebo limo_ppe simulation "
-                 "(ArmCommandMode::PerJointScalar, odom=/odom)\n"
+    std::cout << "Usage: " << prog << " [--coords] [--joints] [--sim] [--slider] [--help]\n"
+              << "  (default)  Physical agx ArmCommandMode::Service in Cartesian coords mode\n"
+              << "  --coords   Explicitly select Cartesian coordinates mode (default)\n"
+              << "  --joints   Run joint-space demo instead (Joint 2 locked at 0 deg)\n"
+              << "  --sim      Gazebo limo_ppe (ArmCommandMode::PerJointScalar, odom=/odom, joint-space)\n"
+              << "  --slider   Physical agx legacy ArmCommandMode::JointState (joint-space)\n"
               << "  --help     Show this help message\n";
 }
 
@@ -50,6 +52,12 @@ void printJointsDeg(const std::string& label, const std::array<double, 6>& deg) 
         std::cout << (i > 0 ? ", " : "") << deg[i];
     }
     std::cout << "] deg\n";
+}
+
+void printCoords(const std::string& label, const robot_sdk::ArmCoords& c) {
+    std::cout << std::fixed << std::setprecision(1) << label
+              << " (x=" << c.x << ", y=" << c.y << ", z=" << c.z
+              << " mm | rx=" << c.rx << ", ry=" << c.ry << ", rz=" << c.rz << " deg)\n";
 }
 
 bool moveSmoothlyDeg(
@@ -86,56 +94,113 @@ bool moveSmoothlyDeg(
     return true;
 }
 
-} // namespace
-
-int main(int argc, char** argv) {
-    bool use_sim = false;
-
-    for (int i = 1; i < argc; ++i) {
-        const std::string arg = argv[i];
-        if (arg == "--sim") {
-            use_sim = true;
-        } else if (arg == "--help" || arg == "-h") {
-            printUsage(argv[0]);
-            return 0;
-        } else {
-            std::cerr << "Unknown option: " << arg << "\n";
-            printUsage(argv[0]);
-            return 1;
-        }
+bool runGripperCycle(robot_sdk::ArmModule& arm, const robot_sdk::ITransport& transport) {
+    arm.openGripper();
+    std::cout << "  Gripper open (" << std::fixed << std::setprecision(2)
+              << arm.targetGripperPosition() << " rad)\n";
+    if (!sleepWithShutdownCheck(transport, std::chrono::milliseconds(1000))) {
+        return false;
     }
 
-    // Ros2Transport intercepts SIGINT/SIGTERM so we can exit cleanly without jerking the arm
-    auto transport = std::make_shared<robot_sdk::Ros2Transport>("robot_sdk_arm_demo");
-
-    robot_sdk::LimoConfig cfg;
-    cfg.enable_arm = true;
-    cfg.arm_command_mode = use_sim
-        ? robot_sdk::ArmCommandMode::PerJointScalar
-        : robot_sdk::ArmCommandMode::JointState;
-    if (use_sim) {
-        cfg.odom_topic = "/odom";
+    arm.closeGripper();
+    std::cout << "  Gripper closed (" << arm.targetGripperPosition() << " rad)\n";
+    if (!sleepWithShutdownCheck(transport, std::chrono::milliseconds(1000))) {
+        return false;
     }
 
-    auto limo = robot_sdk::RobotFactory::createLimo(transport, cfg);
-    robot_sdk::ArmModule* arm = limo->arm();
-    if (!arm) {
-        std::cerr << "Error: ArmModule was not attached to LimoRobot.\n";
-        return 1;
-    }
+    arm.openGripper();
+    std::cout << "  Gripper open (" << arm.targetGripperPosition() << " rad)\n";
+    return sleepWithShutdownCheck(transport, std::chrono::milliseconds(800));
+}
 
-    // Safety limit: lock Joint 2 (index 1) at 0 deg so the arm never folds into the chassis
-    arm->setJointLimitDeg(1, 0.0, 0.0);
+int runCoordsDemo(robot_sdk::ArmModule& arm, const robot_sdk::ITransport& transport) {
+    constexpr int kGentleSpeed = 25;
 
-    std::cout << "Connected myCobot 280 M5 arm ("
-              << (use_sim ? "Gazebo PerJointScalar" : "Physical agx JointState") << ")\n"
-              << "Safety: Joint 2 locked to [0.0, 0.0] deg.\n"
-              << "Waiting 500 ms for DDS discovery...\n";
-
-    if (!sleepWithShutdownCheck(*transport, std::chrono::milliseconds(500))) {
-        std::cout << "Interrupted during startup — holding current arm position.\n";
+    // 1. Move to upright home pose so starting coordinates are safe and predictable
+    std::cout << "[1/5] Moving to upright home pose {0, 0, 0, 0, 0, 0} deg...\n";
+    arm.goHome();
+    if (!sleepWithShutdownCheck(transport, std::chrono::milliseconds(2000))) {
+        std::cout << "\nInterrupted by signal — holding current arm position.\n";
         return 0;
     }
+
+    // 2. Query current end-effector Cartesian coordinates via GetCoords
+    std::cout << "[2/5] Reading current Cartesian coordinates via /get_coords...\n";
+    const auto start = arm.getCoords();
+    if (!start.has_value()) {
+        std::cerr << "Error: Could not read arm coordinates from /get_coords.\n"
+                  << "Make sure the physical arm service driver is running on agx:\n"
+                  << "  ros2 launch limo_base limo_all.launch.py\n";
+        return 1;
+    }
+    printCoords("  Start:", *start);
+
+    if (transport.isShutdownRequested()) {
+        std::cout << "\nInterrupted by signal — holding current arm position.\n";
+        return 0;
+    }
+
+    // 3. Small, gentle Linear Cartesian offsets from start
+    robot_sdk::ArmCoords target = *start;
+
+    std::cout << "[3/5] Applying gentle Linear Cartesian offsets (speed=" << kGentleSpeed << ")...\n";
+    target.x = start->x + 20.0;
+    printCoords("  -> +20 mm X:", target);
+    if (!arm.setCoords(target, kGentleSpeed, robot_sdk::ArmMoveMode::Linear)) {
+        std::cerr << "  Warning: setCoords(+20 mm X) call failed.\n";
+    }
+    if (!sleepWithShutdownCheck(transport, std::chrono::milliseconds(1500))) {
+        std::cout << "\nInterrupted by signal — holding current arm position.\n";
+        return 0;
+    }
+
+    target.z = start->z - 20.0;
+    printCoords("  -> -20 mm Z:", target);
+    if (!arm.setCoords(target, kGentleSpeed, robot_sdk::ArmMoveMode::Linear)) {
+        std::cerr << "  Warning: setCoords(-20 mm Z) call failed.\n";
+    }
+    if (!sleepWithShutdownCheck(transport, std::chrono::milliseconds(1500))) {
+        std::cout << "\nInterrupted by signal — holding current arm position.\n";
+        return 0;
+    }
+
+    target.x = start->x;
+    printCoords("  -> Back to start X:", target);
+    if (!arm.setCoords(target, kGentleSpeed, robot_sdk::ArmMoveMode::Linear)) {
+        std::cerr << "  Warning: setCoords(back to start X) call failed.\n";
+    }
+    if (!sleepWithShutdownCheck(transport, std::chrono::milliseconds(1500))) {
+        std::cout << "\nInterrupted by signal — holding current arm position.\n";
+        return 0;
+    }
+
+    // 4. Gentle gripper cycle
+    std::cout << "[4/5] Testing gripper: open -> close -> open...\n";
+    if (!runGripperCycle(arm, transport)) {
+        std::cout << "\nInterrupted by signal — holding current arm position.\n";
+        return 0;
+    }
+
+    // 5. Return straight up via goHome()
+    if (transport.isShutdownRequested()) {
+        std::cout << "\nInterrupted by signal — holding current arm position.\n";
+        return 0;
+    }
+    std::cout << "[5/5] Returning straight up via goHome()...\n";
+    arm.goHome();
+    if (!sleepWithShutdownCheck(transport, std::chrono::milliseconds(1500))) {
+        std::cout << "\nInterrupted by signal — holding current arm position.\n";
+        return 0;
+    }
+
+    std::cout << "Arm Cartesian demo complete — holding upright home position cleanly.\n";
+    return 0;
+}
+
+int runJointsDemo(robot_sdk::ArmModule& arm, const robot_sdk::ITransport& transport) {
+    // Safety limit: lock Joint 2 (index 1) at 0 deg so the arm never folds into the chassis
+    arm.setJointLimitDeg(1, 0.0, 0.0);
+    std::cout << "Safety: Joint 2 locked to [0.0, 0.0] deg.\n";
 
     const std::array<double, 6> kHomePoseDeg{0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
     // Joint 2 stays at 0.0 deg throughout the motion sequence
@@ -146,53 +211,111 @@ int main(int argc, char** argv) {
 
     // 1. Move to upright home pose
     std::cout << "[1/4] Moving to upright home pose {0, 0, 0, 0, 0, 0} deg...\n";
-    arm->goHome();
-    if (!sleepWithShutdownCheck(*transport, std::chrono::milliseconds(1500))) {
+    arm.goHome();
+    if (!sleepWithShutdownCheck(transport, std::chrono::milliseconds(1500))) {
         std::cout << "\nInterrupted by signal — holding current arm position.\n";
         return 0;
     }
 
-    // 2. Gently interpolate to a small safe pose (max ~3.3 deg per 250 ms step)
+    // 2. Gently interpolate to a small safe pose
     std::cout << "[2/4] Moving smoothly to safe pose {20, 0, -20, 15, 0, 20} deg...\n";
-    if (!moveSmoothlyDeg(*arm, *transport, kHomePoseDeg, kSafePoseDeg, kInterpSteps, kStepDelay) ||
-        !sleepWithShutdownCheck(*transport, std::chrono::milliseconds(1000))) {
+    if (!moveSmoothlyDeg(arm, transport, kHomePoseDeg, kSafePoseDeg, kInterpSteps, kStepDelay) ||
+        !sleepWithShutdownCheck(transport, std::chrono::milliseconds(1000))) {
         std::cout << "\nInterrupted by signal — holding current arm position.\n";
         return 0;
     }
 
     // 3. Test adaptive gripper open -> close -> open
     std::cout << "[3/4] Testing gripper: open -> close -> open...\n";
-    arm->openGripper();
-    std::cout << "  Gripper open (" << std::fixed << std::setprecision(2)
-              << arm->targetGripperPosition() << " rad)\n";
-    if (!sleepWithShutdownCheck(*transport, std::chrono::milliseconds(1000))) {
-        std::cout << "\nInterrupted by signal — holding current arm position.\n";
-        return 0;
-    }
-
-    arm->closeGripper();
-    std::cout << "  Gripper closed (" << arm->targetGripperPosition() << " rad)\n";
-    if (!sleepWithShutdownCheck(*transport, std::chrono::milliseconds(1000))) {
-        std::cout << "\nInterrupted by signal — holding current arm position.\n";
-        return 0;
-    }
-
-    arm->openGripper();
-    std::cout << "  Gripper open (" << arm->targetGripperPosition() << " rad)\n";
-    if (!sleepWithShutdownCheck(*transport, std::chrono::milliseconds(800))) {
+    if (!runGripperCycle(arm, transport)) {
         std::cout << "\nInterrupted by signal — holding current arm position.\n";
         return 0;
     }
 
     // 4. Smoothly return to upright home pose
     std::cout << "[4/4] Returning smoothly to upright home pose...\n";
-    if (!moveSmoothlyDeg(*arm, *transport, arm->targetJointPositionsDeg(), kHomePoseDeg,
+    if (!moveSmoothlyDeg(arm, transport, arm.targetJointPositionsDeg(), kHomePoseDeg,
                          kInterpSteps, kStepDelay)) {
         std::cout << "\nInterrupted by signal — holding current arm position.\n";
         return 0;
     }
-    arm->goHome();
+    arm.goHome();
 
-    std::cout << "Arm demo complete — holding upright home position cleanly.\n";
+    std::cout << "Arm joint-space demo complete — holding upright home position cleanly.\n";
     return 0;
+}
+
+} // namespace
+
+int main(int argc, char** argv) {
+    bool use_sim = false;
+    bool use_slider = false;
+    bool use_joints = false;
+
+    for (int i = 1; i < argc; ++i) {
+        const std::string arg = argv[i];
+        if (arg == "--coords") {
+            use_joints = false;
+        } else if (arg == "--joints") {
+            use_joints = true;
+        } else if (arg == "--sim") {
+            use_sim = true;
+        } else if (arg == "--slider") {
+            use_slider = true;
+        } else if (arg == "--help" || arg == "-h") {
+            printUsage(argv[0]);
+            return 0;
+        } else {
+            std::cerr << "Unknown option: " << arg << "\n";
+            printUsage(argv[0]);
+            return 1;
+        }
+    }
+
+    if (use_sim && use_slider) {
+        std::cerr << "Error: --sim and --slider cannot be combined.\n";
+        return 1;
+    }
+
+    // Ros2Transport intercepts SIGINT/SIGTERM so we can exit cleanly without jerking the arm
+    auto transport = std::make_shared<robot_sdk::Ros2Transport>("robot_sdk_arm_demo");
+
+    robot_sdk::LimoConfig cfg;
+    cfg.enable_arm = true;
+    if (use_sim) {
+        cfg.arm_command_mode = robot_sdk::ArmCommandMode::PerJointScalar;
+        cfg.odom_topic = "/odom";
+        use_joints = true;
+    } else if (use_slider) {
+        cfg.arm_command_mode = robot_sdk::ArmCommandMode::JointState;
+        use_joints = true;
+    } else {
+        cfg.arm_command_mode = robot_sdk::ArmCommandMode::Service;
+    }
+
+    auto limo = robot_sdk::RobotFactory::createLimo(transport, cfg);
+    robot_sdk::ArmModule* arm = limo->arm();
+    if (!arm) {
+        std::cerr << "Error: ArmModule was not attached to LimoRobot.\n";
+        return 1;
+    }
+
+    const char* mode_label = "Physical agx Service (Cartesian coords)";
+    if (use_sim) {
+        mode_label = "Gazebo PerJointScalar (joint-space)";
+    } else if (use_slider) {
+        mode_label = "Physical agx JointState slider (joint-space)";
+    } else if (use_joints) {
+        mode_label = "Physical agx Service (joint-space)";
+    }
+
+    std::cout << "Connected myCobot 280 M5 arm (" << mode_label << ")\n"
+              << "Waiting 500 ms for ROS 2 discovery...\n";
+
+    if (!sleepWithShutdownCheck(*transport, std::chrono::milliseconds(500))) {
+        std::cout << "Interrupted during startup — holding current arm position.\n";
+        return 0;
+    }
+
+    return use_joints ? runJointsDemo(*arm, *transport) : runCoordsDemo(*arm, *transport);
 }
