@@ -1,10 +1,10 @@
 # External C++ Integration Guide (`robot_sdk`)
 
-This guide is written for external C++ developers and professors integrating `robot_sdk` into an existing C++17 (or newer) application—**without** rewriting your build system as an `ament_cmake` package or exposing `rclcpp` headers to your source files.
+This guide is written for external C++ developers integrating `robot_sdk` into an existing C++17 (or newer) application—**without** rewriting the build system as an `ament_cmake` package or exposing `rclcpp` headers to application source files.
 
 ---
 
-## 1. Why Your Project Needs Zero ROS 2 Headers
+## 1. Why the Client Project Needs Zero ROS 2 Headers
 
 `robot_sdk` enforces a strict **PIMPL + Hexagonal Architecture** boundary:
 
@@ -12,16 +12,16 @@ This guide is written for external C++ developers and professors integrating `ro
 2. **PIMPL Encapsulation:** `Ros2Transport` hides `rclcpp::Node`, `SingleThreadedExecutor`, publishers, subscribers, and signal-handling threads behind a `struct Impl;` opaque pointer (`std::unique_ptr<Impl> impl_;`) compiled inside `src/transport/ros2_transport.cpp`.
 3. **Private CMake Linkage:** In `CMakeLists.txt`, `rclcpp`, `geometry_msgs`, `nav_msgs`, `sensor_msgs`, and `std_msgs` are linked strictly **`PRIVATE`** into the shared library `librobot_sdk.so`. Only `include/` and `Threads::Threads` are exported as `PUBLIC` usage requirements on `robot_sdk::robot_sdk`.
 
-As a result, your application:
+As a result, the external application:
 - Does **not** call `find_package(rclcpp)` or `ament_package()`.
 - Does **not** receive any ROS 2 `-I` include directories on its compiler command line.
 - Cannot hit header/macro collisions with `rclcpp` or ROS 2 message headers.
 
-> **Runtime Note:** Your executable still communicates over ROS 2 DDS at runtime via `librobot_sdk.so`, so simply source your ROS 2 environment (`bass source /opt/ros/jazzy/setup.bash` in `fish`, or `source /opt/ros/foxy/setup.bash` in `bash`) before running your binary so the dynamic linker (`ld.so`) resolves `librclcpp.so` and the RMW middleware.
+> **Runtime Note:** The executable still communicates over ROS 2 DDS at runtime via `librobot_sdk.so`, so source the ROS 2 environment (`bass source /opt/ros/jazzy/setup.bash` in `fish`, or `source /opt/ros/foxy/setup.bash` in `bash`) before running the binary so the dynamic linker (`ld.so`) resolves `librclcpp.so` and the RMW middleware.
 
 ---
 
-## 2. Linking `robot_sdk` Into Your C++ Project
+## 2. Linking `robot_sdk` Into an External C++ Project
 
 ### Option A — `cmake --install` + `find_package(robot_sdk REQUIRED)` *(Recommended)*
 
@@ -50,22 +50,22 @@ cmake --build build -j
 cmake --install build
 ```
 
-Now, in your own standalone `CMakeLists.txt` (notice **zero** ROS 2 `find_package` calls):
+Now, in the standalone `CMakeLists.txt` (notice **zero** ROS 2 `find_package` calls):
 
 ```cmake
 cmake_minimum_required(VERSION 3.16)
-project(prof_app LANGUAGES CXX)
+project(client_app LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 find_package(robot_sdk REQUIRED)
 
-add_executable(prof_app main.cpp)
-target_link_libraries(prof_app PRIVATE robot_sdk::robot_sdk)
+add_executable(client_app main.cpp)
+target_link_libraries(client_app PRIVATE robot_sdk::robot_sdk)
 ```
 
-Build your application:
+Build the application:
 ```fish
 # If installed to /usr/local:
 cmake -S . -B build
@@ -80,32 +80,32 @@ cmake --build build -j
 
 ### Option B — Vendoring via `add_subdirectory(...)`
 
-If you want to embed the `robot_sdk` source tree directly inside your repository (for example, as a git submodule at `third_party/robot_sdk`):
+If embedding the `robot_sdk` source tree directly inside an external repository (for example, as a git submodule at `third_party/robot_sdk`):
 
 ```cmake
 cmake_minimum_required(VERSION 3.16)
-project(prof_app LANGUAGES CXX)
+project(client_app LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-# Optional: skip building SDK demos and unit tests inside your project
+# Optional: skip building SDK demos and unit tests inside the host project
 set(BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(BUILD_TESTING  OFF CACHE BOOL "" FORCE)
 
 add_subdirectory(third_party/robot_sdk)
 
-add_executable(prof_app main.cpp)
-target_link_libraries(prof_app PRIVATE robot_sdk::robot_sdk)
+add_executable(client_app main.cpp)
+target_link_libraries(client_app PRIVATE robot_sdk::robot_sdk)
 ```
 
-> **Note:** When building with `add_subdirectory`, CMake configures `robot_sdk`'s private ROS 2 dependencies during configure time, so source `/opt/ros/<distro>/setup.bash` in the terminal where you run `cmake`. Your own `prof_app` target still receives **no** ROS 2 include directories.
+> **Note:** When building with `add_subdirectory`, CMake configures `robot_sdk`'s private ROS 2 dependencies during configure time, so source `/opt/ros/<distro>/setup.bash` in the terminal where `cmake` runs. The `client_app` target still receives **no** ROS 2 include directories.
 
 ---
 
 ### Option C — Plain `Makefile` or Direct `g++` Command
 
-Once `robot_sdk` is installed (e.g., to `/usr/local` or `~/.local`), you can compile and link a plain C++17 binary directly with `g++` or a `Makefile`—no CMake required in your project.
+Once `robot_sdk` is installed (e.g., to `/usr/local` or `~/.local`), a plain C++17 binary can be compiled and linked directly with `g++` or a `Makefile`—no CMake required in the host project.
 
 #### Direct `g++` command
 
@@ -117,7 +117,7 @@ g++ -std=c++17 -O2 -Wall -Wextra \
     main.cpp \
     -L/usr/local/lib -Wl,-rpath,/usr/local/lib \
     -lrobot_sdk -lpthread \
-    -o prof_app
+    -o client_app
 ```
 
 *(Note: On some Linux distributions with multi-arch library directories, `GNUInstallDirs` installs into `lib/` or `lib/x86_64-linux-gnu/`; check `ls <prefix>/lib*` and match `-L` / `-rpath` accordingly.)*
@@ -133,16 +133,16 @@ INCLUDES := -I$(PREFIX)/include
 LDFLAGS  := -L$(PREFIX)/lib -Wl,-rpath,$(PREFIX)/lib
 LDLIBS   := -lrobot_sdk -lpthread
 
-all: prof_app
+all: client_app
 
-prof_app: main.cpp
+client_app: main.cpp
 	$(CXX) $(CXXFLAGS) $(INCLUDES) $< $(LDFLAGS) $(LDLIBS) -o $@
 
 clean:
-	rm -f prof_app
+	rm -f client_app
 ```
 
-Source ROS 2 before running `./prof_app` so the dynamic loader finds `librclcpp.so`.
+Source ROS 2 before running `./client_app` so the dynamic loader finds `librclcpp.so`.
 
 ---
 
@@ -314,14 +314,14 @@ Request the `ros2_native` component and link `robot_sdk::ros2_native` (along wit
 
 ```cmake
 cmake_minimum_required(VERSION 3.16)
-project(prof_ros2_native_app LANGUAGES CXX)
+project(client_ros2_native_app LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 
 find_package(robot_sdk REQUIRED COMPONENTS ros2_native)
 find_package(limo_msgs REQUIRED)
 
-add_executable(prof_ros2_native_app main.cpp)
-target_link_libraries(prof_ros2_native_app PRIVATE
+add_executable(client_ros2_native_app main.cpp)
+target_link_libraries(client_ros2_native_app PRIVATE
     robot_sdk::ros2_native
     ${limo_msgs_TARGETS} # Or limo_msgs::limo_msgs on newer ROS 2
 )

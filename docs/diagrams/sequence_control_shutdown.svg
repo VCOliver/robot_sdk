@@ -733,7 +733,7 @@ Q 514.155758 192.795494 515.151758 192.795494
 z
 " style="fill: #f8fafc; opacity: 0.92"/>
     </g>
-    <text style="fill: #6b21a8; font: 700 8.3px 'DejaVu Sans Mono'; text-anchor: middle" x="577.6125" y="189.842509" transform="rotate(-0 577.6125 189.842509)">Ros2Transport("prof_app")</text>
+    <text style="fill: #6b21a8; font: 700 8.3px 'DejaVu Sans Mono'; text-anchor: middle" x="577.6125" y="189.842509" transform="rotate(-0 577.6125 189.842509)">Ros2Transport("client_app")</text>
    </g>
    <g id="text_30">
     <g id="patch_53">

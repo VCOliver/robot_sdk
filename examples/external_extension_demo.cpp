@@ -2,7 +2,7 @@
  * @file external_extension_demo.cpp
  * @brief Demonstrates extending robot_sdk completely from external user code.
  *
- * Shows how an external application or professor's codebase can:
+ * Shows how an external C++ application or third-party codebase can:
  *   1. Define a brand-new sensor module (AltitudeModule : SensorModule<double>)
  *   2. Define a brand-new robot class (CustomDroneRobot : IRobot)
  *   3. Register it dynamically in RobotFactory
