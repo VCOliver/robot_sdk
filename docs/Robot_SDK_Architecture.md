@@ -2,7 +2,7 @@
 
 > **Target Platform:** Linux C++17 shared library (`librobot_sdk.so`) built via CMake  
 > **ROS 2 Compatibility:** **ROS 2 Foxy** (Ubuntu 20.04 on physical AgileX LIMO `agx` + myCobot 280 M5) & **ROS 2 Jazzy** (Ubuntu 24.04 + Gazebo Harmonic simulations `limo_ppe` and `bluerov2_ppe`)  
-> **Primary Goal:** Provide a clean, extensible, ROS-agnostic C++17 SDK that external C++ applications (including professor/research codebases) can link against without ever including `rclcpp` or ROS 2 message headers.
+> **Primary Goal:** Provide a clean, extensible, ROS-agnostic C++17 SDK that external C++ applications (including research, industrial, and third-party codebases) can link against without ever including `rclcpp` or ROS 2 message headers.
 
 ---
 
@@ -14,7 +14,7 @@ The `robot_sdk` library evolves the single-file prototype in `Cpp/robot_demo.cpp
 
 | Requirement | Architectural Solution |
 | :--- | :--- |
-| **Zero ROS 2 header leakage** into external/professor C++ code | **PIMPL** inside `Ros2Transport` + pure C++17 domain types in `<robot_sdk/types.hpp>` |
+| **Zero ROS 2 header leakage** into external C++ code | **PIMPL** inside `Ros2Transport` + pure C++17 domain types in `<robot_sdk/types.hpp>` |
 | **Dual ROS 2 Foxy & Jazzy compatibility** | Standard C++17 only; SFINAE-guarded `rclcpp::InitOptions` signal flags and CMake `robot_sdk_link_ros2_pkg` helper; optional `limo_msgs` (`ROBOT_SDK_HAS_LIMO_MSGS`) and `mycobot_interfaces` (`ROBOT_SDK_HAS_MYCOBOT_INTERFACES`) auto-detection |
 | **Two control modes** (direct velocity + closed-loop goals/waypoints) | **Mode A**: direct `robot->setVelocity(Twist)` (no watchdog); **Mode B**: `MotionController` with blocking and `*Async` (`std::future<MotionResult>`) execution |
 | **Guaranteed safe stop on exit and `Ctrl+C`** | RAII `~IRobot()` calls `stop()`; `Ros2Transport` intercepts `SIGINT`/`SIGTERM` before DDS teardown using `stop_dispatch_mutex_` + `watcher_cv_`, cancels active motion loops, and flushes zero commands 3× before `rclcpp::shutdown()` |
@@ -44,7 +44,7 @@ The `robot_sdk` library evolves the single-file prototype in `Cpp/robot_demo.cpp
 
 ```mermaid
 flowchart TB
-    subgraph Host["External / Professor C++ Application"]
+    subgraph Host["External C++ Application"]
         App["Host Code (#include robot_sdk/robot_sdk.hpp)"]
     end
 
@@ -1293,7 +1293,7 @@ robot_sdk::RobotFactory::instance().registerRobot(
 
 ---
 
-## 8. Professor Integration, Examples & Build Guide
+## 8. External Integration, Examples & Build Guide
 
 ### 8.1 Repository Directory Layout
 
@@ -1387,7 +1387,7 @@ ctest --test-dir build --output-on-failure
 cmake --install build
 ```
 
-### 8.4 Linking in External / Professor C++ Code
+### 8.4 Linking in External C++ Code
 
 Because `librobot_sdk.so` links `rclcpp`, `geometry_msgs`, `nav_msgs`, `sensor_msgs`, `std_msgs`, and optional `limo_msgs` as **`PRIVATE`** dependencies in CMake, the external project does **not** need `find_package(rclcpp)` or any ROS 2 include paths.
 
@@ -1395,21 +1395,21 @@ Because `librobot_sdk.so` links `rclcpp`, `geometry_msgs`, `nav_msgs`, `sensor_m
 
 ```cmake
 cmake_minimum_required(VERSION 3.16)
-project(professor_app LANGUAGES CXX)
+project(client_app LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 
 find_package(robot_sdk REQUIRED)
 
-add_executable(professor_app main.cpp)
-target_link_libraries(professor_app PRIVATE robot_sdk::robot_sdk)
+add_executable(client_app main.cpp)
+target_link_libraries(client_app PRIVATE robot_sdk::robot_sdk)
 ```
 
 #### Option 2 — `add_subdirectory` (Vendored Source)
 
 ```cmake
 add_subdirectory(third_party/robot_sdk)
-add_executable(professor_app main.cpp)
-target_link_libraries(professor_app PRIVATE robot_sdk::robot_sdk)
+add_executable(client_app main.cpp)
+target_link_libraries(client_app PRIVATE robot_sdk::robot_sdk)
 ```
 
 #### Runtime Environment Note
