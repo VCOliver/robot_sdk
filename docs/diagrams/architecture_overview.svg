@@ -330,7 +330,7 @@ z
     <text style="fill: #475569; font: 700 7.8px 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: start" x="537.958621" y="687.734224" transform="rotate(-0 537.958621 687.734224)">DDS Pub/Sub</text>
    </g>
    <g id="text_10">
-    <text style="fill: #312e81; font: 700 12.5px 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: middle" x="527.2" y="107.158738" transform="rotate(-0 527.2 107.158738)">Professor's External C++ Application</text>
+    <text style="fill: #312e81; font: 700 12.5px 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: middle" x="527.2" y="107.158738" transform="rotate(-0 527.2 107.158738)">External C++ Application</text>
    </g>
    <g id="text_11">
     <text style="fill: #4338ca; font: 9.3px 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: middle" x="527.2" y="131.408431" transform="rotate(-0 527.2 131.408431)">Pure C++17  •  Zero ROS 2 headers (#include &lt;robot_sdk/...&gt; only)  •  Links librobot_sdk.so</text>

@@ -2,7 +2,7 @@
 
 `robot_sdk` is a standalone, modular C++17 shared library (`librobot_sdk.so`) for controlling heterogeneous robots—ground vehicles (**AgileX LIMO** in differential-drive and Ackermann modes, plus optional myCobot 280 M5 arm) and underwater vehicles (**BlueROV2** 6-DOF)—alongside composable sensors (2D LiDAR / Ping360 Sonar, IMU, Camera, Joint States).
 
-It is designed around **PIMPL + Hexagonal Architecture** so external C++ applications (such as research codebases or student/professor projects) can link against `robot_sdk::robot_sdk` with **zero ROS 2 headers**, **zero `rclcpp` include paths**, and **deterministic safe-stop handling on exit and `Ctrl+C`**.
+It is designed around **PIMPL + Hexagonal Architecture** so external C++ applications (such as research, industrial, or third-party codebases) can link against `robot_sdk::robot_sdk` with **zero ROS 2 headers**, **zero `rclcpp` include paths**, and **deterministic safe-stop handling on exit and `Ctrl+C`**.
 
 ![Architecture Overview](docs/diagrams/architecture_overview.png)
 
